@@ -37,7 +37,7 @@
 - [ ] **Projeto de teste unitário** (xUnit) para `TokenService` e `AuthService`
 - [x] **Projeto de teste de integração** para controllers com WebApplicationFactory + banco de teste — implementado para **Solicitações** (15 testes)
 
-## 🧭 Backend — Status dos Módulos (19/11/2026)
+## 🧭 Backend — Status dos Módulos (01/12/2026)
 
 ### ✅ Concluído
 
@@ -47,7 +47,7 @@
   - `CreatedAt`/`UpdatedAt` em UTC; enums persistidos e retornados como string
   - Migration PostgreSQL `AddSolicitacoes`
   - SQLite de desenvolvimento atualizado com `CREATE TABLE IF NOT EXISTS` + índices, sem apagar dados
-  - 15 testes xUnit: criação, validação, 404, update, delete, protocolo único e ordenação
+  - 56 testes aprovados (todos os módulos): Solicitações, Vistorias, Abrigos, Viaturas, Alerta, Auth, Dashboard, Equipes, Ocorrência, Ordenação, Protocolo, Database, DateTime UTC
   - Build Release: **0 erros / 0 avisos**
 
 ### 🎯 Próximo plantão — Vistorias
@@ -149,7 +149,7 @@
 - [ ] **Protocolo de Ocorrências** — `GerarNumeroProtocolo` ainda usa `Count() + 1`; corrigir com sequence/retry.
 - [ ] **Dados mock** no DashboardService (cidades, equipes, clima) — falta integrar com `DefesaIA-api`
 - [ ] **`AuthController.Register`** recebe senha no campo `PasswordHash` — renomear para `Password`
-- [x] **Testes de Solicitações** — 15 testes xUnit cobrindo criação, validação, 404, update, delete, protocolo único e ordenação.
+- [x] **Testes de Solicitações** — 15 testes xUnit cobrindo criação, validação, 404, update, delete, protocolo único e ordenação. + 56 testes integration em todo o backend (ver status dos módulos).
 - [ ] **Testes dos demais módulos** — Ocorrências, Alertas, Equipes, Vistorias etc.
 
 ## 🐍 Monitoramento API (Python/FastAPI)

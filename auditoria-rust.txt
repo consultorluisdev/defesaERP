@@ -1,0 +1,275 @@
+
+========== backend\defesa-ia\Cargo.toml ==========
+
+[package]
+name = "defesa-ia"
+version = "0.1.0"
+edition = "2024"
+description = "Agente de monitoramento climatico da Defesa Civil"
+license = "MIT"
+
+[dependencies]
+async-trait = "0.1"
+axum = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "sync"] }
+tower-http = { version = "0.6", features = ["trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+http-body-util = "0.1"
+tower = { version = "0.5", features = ["util"] }
+
+========== backend\defesa-ia\src\main.rs ==========
+
+use std::{net::SocketAddr, sync::Arc};
+
+use defesa_ia::{
+    config::Config,
+    routes::{AppState, router},
+    weather::{MonitorService, OpenMeteoProvider},
+};
+use tracing_subscriber::EnvFilter;
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| EnvFilter::new("defesa_ia=info,tower_http=info")),
+        )
+        .init();
+
+    let config = Config::from_env()?;
+
+    let client = reqwest::Client::builder()
+        .timeout(config.request_timeout)
+        .user_agent(concat!("defesa-ia/", env!("CARGO_PKG_VERSION")))
+        .build()?;
+
+    let provider = Arc::new(OpenMeteoProvider::new(
+        client,
+        config.open_meteo_url.clone(),
+    ));
+    let monitor = Arc::new(MonitorService::new(
+        provider,
+        config.cities.clone(),
+        config.cache_ttl,
+    ));
+
+    let app = router(AppState { monitor });
+    let addr = SocketAddr::from(([0, 0, 0, 0], config.port));
+    let listener = tokio::net::TcpListener::bind(addr).await?;
+
+    tracing::info!(
+        %addr,
+        cidades = config.cities.len(),
+        cache_segundos = config.cache_ttl.as_secs(),
+        "defesa-ia iniciado"
+    );
+
+    axum::serve(listener, app).await?;
+
+    Ok(())
+}
+
+========== backend\defesa-ia\src\routes.rs ==========
+
+use std::sync::Arc;
+
+use axum::{Json, Router, extract::State, routing::get};
+use serde_json::{Value, json};
+use tower_http::trace::TraceLayer;
+
+use crate::{domain::CityMonitoring, error::AppError, weather::MonitorService};
+
+#[derive(Clone)]
+pub struct AppState {
+    pub monitor: Arc<MonitorService>,
+}
+
+pub fn router(state: AppState) -> Router {
+    Router::new()
+        .route("/health", get(health))
+        .route("/monitoramento", get(monitoramento))
+        .with_state(state)
+        .layer(TraceLayer::new_for_http())
+}
+
+async fn health() -> Json<Value> {
+    Json(json!({ "status": "healthy" }))
+}
+
+async fn monitoramento(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<CityMonitoring>>, AppError> {
+    Ok(Json(state.monitor.get_monitoramento().await?))
+}
+
+========== backend\defesa-ia\src\domain.rs ==========
+
+use serde::{Deserialize, Serialize};
+
+/// Cidade monitorada e suas coordenadas.
+#[derive(Debug, Clone, Deserialize)]
+pub struct City {
+    pub name: String,
+    pub latitude: f64,
+    pub longitude: f64,
+}
+
+/// Nivel de risco calculado a partir dos dados climaticos.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+pub enum RiskLevel {
+    Baixo,
+    Moderado,
+    Alto,
+    Critico,
+}
+
+impl RiskLevel {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Baixo => "Baixo",
+            Self::Moderado => "Moderado",
+            Self::Alto => "Alto",
+            Self::Critico => "Critico",
+        }
+    }
+}
+
+/// Dados normalizados de clima de uma cidade.
+#[derive(Debug, Clone)]
+pub struct WeatherSnapshot {
+    pub city: String,
+    pub temperature_c: f64,
+    pub humidity: f64,
+    pub wind_kmh: f64,
+    pub rain_mm: f64,
+    pub weather_code: u16,
+    pub observed_at: String,
+    pub description: String,
+}
+
+/// Item retornado por `GET /monitoramento`.
+#[derive(Debug, Clone, Serialize)]
+pub struct CityMonitoring {
+    pub cidade: String,
+    pub risco: String,
+    pub clima: String,
+    pub temperatura: f64,
+    pub umidade: f64,
+    pub vento: f64,
+    pub chuva: f64,
+    #[serde(rename = "atualizadoEm")]
+    pub atualizado_em: String,
+}
+
+impl CityMonitoring {
+    /// Monta o item do contrato a partir do clima coletado.
+    pub fn from_weather(weather: WeatherSnapshot) -> Self {
+        let risk = crate::risk::classify(weather.rain_mm, weather.wind_kmh, weather.weather_code);
+
+        Self {
+            cidade: weather.city,
+            risco: risk.as_str().to_string(),
+            clima: weather.description,
+            temperatura: round1(weather.temperature_c),
+            umidade: round1(weather.humidity),
+            vento: round1(weather.wind_kmh),
+            chuva: round1(weather.rain_mm),
+            atualizado_em: weather.observed_at,
+        }
+    }
+}
+
+fn round1(value: f64) -> f64 {
+    (value * 10.0).round() / 10.0
+}
+
+========== backend\defesa-ia\README.md ==========
+
+# defesa-ia
+
+Agente de monitoramento climatico da Defesa Civil. Servico Rust/Axum que consulta o
+[Open-Meteo](https://open-meteo.com/) (sem chave) e expoe o contrato consumido pelo
+Dashboard do DefesaERP.
+
+## Endpoints
+
+| Metodo | Rota | Resposta |
+|---|---|---|
+| `GET` | `/health` | `{ "status": "healthy" }` |
+| `GET` | `/monitoramento` | lista de cidades monitoradas |
+
+Exemplo de `GET /monitoramento`:
+
+```json
+[
+  {
+    "cidade": "Brusque",
+    "risco": "Moderado",
+    "clima": "Chuva leve",
+    "temperatura": 22.5,
+    "umidade": 81.2,
+    "vento": 12.0,
+    "chuva": 5.0,
+    "atualizadoEm": "2026-11-23T18:00:00Z"
+  }
+]
+```
+
+O campo `risco` usa `Baixo`, `Moderado`, `Alto` ou `Critico`.
+
+## Regras de risco
+
+O risco final e o maior entre chuva, vento e codigo WMO:
+
+| Indicador | Moderado | Alto | Critico |
+|---|---|---|---|
+| Chuva (mm/h) | >= 4 | >= 10 | >= 20 |
+| Vento (km/h) | >= 40 | >= 60 | >= 80 |
+| Codigo WMO | 51-57, 61-63, 66, 80-81 | 65, 67, 82 | 95-99 |
+
+## Configuracao
+
+| Variavel | Padrao | Descricao |
+|---|---|---|
+| `PORT` | `8000` | Porta HTTP |
+| `CACHE_TTL_SECONDS` | `600` | Validade do cache em memoria |
+| `REQUEST_TIMEOUT_SECONDS` | `10` | Timeout das chamadas ao Open-Meteo |
+| `OPEN_METEO_URL` | `https://api.open-meteo.com/v1/forecast` | URL do provedor |
+| `CITIES_JSON` | 6 cidades do vale | Lista `[{"name","latitude","longitude"}]` |
+| `RUST_LOG` | `defesa_ia=info,tower_http=info` | Filtro de logs |
+
+Cidades padrao: Brusque, Blumenau, Itajai, Guabiruba, Gaspar e Camboriu.
+
+## Desenvolvimento
+
+```bash
+cargo run
+curl http://localhost:8000/health
+curl http://localhost:8000/monitoramento
+```
+
+## Qualidade
+
+```bash
+cargo fmt --check
+cargo clippy -- -D warnings
+cargo test
+```
+
+## Docker
+
+```bash
+docker build -t defesa-ia .
+docker run --rm -p 8001:8000 defesa-ia
+```
+
+No monorepo, o `docker-compose.yml` sobe o servico como `defesa-ia` na porta interna
+`8000`; no compose de desenvolvimento ele fica exposto em `127.0.0.1:8001`.

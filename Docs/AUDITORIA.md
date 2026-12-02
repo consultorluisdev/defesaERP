@@ -1,9 +1,23 @@
 # Auditoria DefesaERP — Backend + Frontend
 
-> Data: 22/10/2026  
-> Escopo: `backend/DefesaCivil.Api` (.NET 8), `backend/DefesaIA-api` (FastAPI), `frontend/defesa-web` (React 19 + Vite), Docker/Postgres.  
-> Tipo: revisão estática. Não foram executados build, testes ou aplicação.  
-> Regra desta auditoria: **nenhum código-fonte foi alterado**; este documento é o único artefato criado.
+> Data original: 22/10/2026  
+> Última revisão: 23/11/2026  
+> Escopo: `backend/DefesaCivil.Api` (.NET 10), `backend/defesa-ia` (Rust/Axum, em implementação), `frontend/defesa-web` (React 19 + Vite), Docker/Postgres.  
+> Tipo: revisão estática + verificação de status contra o código atual.  
+> Regra desta auditoria: **nenhum código-fonte foi alterado por este documento**; ele registra o estado verificado e o que falta.  
+> Observação: a antiga pasta `backend/DefesaIA-api` (Python/FastAPI) foi removida no commit `b89d5c5`; o agente de monitoramento agora é o `backend/defesa-ia` (Rust/Axum), em implementação.
+
+---
+
+## Revisão de status — 23/11/2026
+
+- **Resolvidos (6):** P0-01, P0-02, P0-03, P0-05, P1-12, P2-13.
+- **Com progresso parcial (8):** P0-04, P1-06, P1-09, P1-11, P2-14, P2-15, P2-17, P2-18.
+- **Ainda não iniciados (4):** P1-07, P1-08, P1-10, P2-16.
+- **Verificado no frontend:** `npx tsc --noEmit` e `npm run lint` passam em 23/11/2026.
+- **Monitoramento:** o serviço Python foi removido; o novo agente Rust está em `backend/defesa-ia` e ainda não está concluído. O `MonitoramentoController` já tem timeout, valida status HTTP e retorna 502; o Dashboard já exibe estado de erro.
+- **Fora desta auditoria:** o backend de Vistorias ainda não existe (a página e o service do frontend existem) e Abrigos, Viaturas, Riscos, Relatórios, Análises, Perfis e Configurações ainda usam dados mock.
+- **Estimativa restante:** 10–14 dias de trabalho focado para fechar a auditoria completa; P0 + P1 em 5–6 dias úteis.
 
 ---
 
@@ -14,8 +28,8 @@ Cada achado tem um ID (`P0-01`, `P1-07`, etc.), arquivos/linhas de referência, 
 ### Prompt mestre
 
 ```text
-Contexto: projeto DefesaERP — API ASP.NET Core 8 + EF Core 8 + PostgreSQL, frontend React 19/TypeScript/Vite,
-e um agente FastAPI. O código está em backend/DefesaCivil.Api, backend/DefesaIA-api e frontend/defesa-web.
+Contexto: projeto DefesaERP — API ASP.NET Core 10 + EF Core 10 + PostgreSQL, frontend React 19/TypeScript/Vite,
+e um agente de monitoramento em Rust (Axum). O código está em backend/DefesaCivil.Api, backend/defesa-ia e frontend/defesa-web.
 
 Objetivo: corrigir UM achado da auditoria por vez, com mudanças mínimas e seguras.
 
@@ -33,26 +47,26 @@ Achado: <colar o bloco do achado>
 
 ## Resumo dos achados
 
-| ID | Severidade | Tema | Status |
-|---|---|---|---|
-| P0-01 | Crítica | Schema do banco divergente das entidades / `EnsureCreated` | Resolvido |
-| P0-02 | Crítica | Datas sem UTC quebram gravação em `timestamptz` | Resolvido |
-| P0-03 | Crítica | Atualização parcial de ocorrência retorna 400 | Resolvido |
-| P0-04 | Crítica | Integração de monitoramento quebrada (porta/endpoint) | Aberto |
-| P0-05 | Crítica | Geração de protocolo com `Count() + 1` | Resolvido |
-| P1-06 | Alta | Módulo de Equipes incompleto no frontend | Aberto |
-| P1-07 | Alta | Refresh token ignorado pelo frontend | Aberto |
-| P1-08 | Alta | Rate limit global atrás do Nginx | Aberto |
-| P1-09 | Alta | Dashboard e indicadores com dados fictícios | Aberto |
-| P1-10 | Alta | Autenticação sem índice único/normalização de e-mail | Aberto |
-| P1-11 | Alta | Sem tratamento global de erros e health checks | Aberto |
-| P1-12 | Alta | Ordenação de prioridade lexicográfica | Resolvido |
-| P2-13 | Média | Contratos frontend/backend inconsistentes | Resolvido |
-| P2-14 | Média | Build/lint não validam TypeScript | Aberto |
-| P2-15 | Média | Riscos de infraestrutura Docker/Nginx | Aberto |
-| P2-16 | Média | Falta de paginação e limites de consulta | Aberto |
-| P2-17 | Média | Sem testes/CI e com código morto | Aberto |
-| P2-18 | Média | Inconsistências de UX e tema | Aberto |
+| ID | Severidade | Tema | Status em 23/11/2026 | O que falta |
+|---|---|---|---|---|
+| P0-01 | Crítica | Schema do banco divergente das entidades / `EnsureCreated` | ✅ Resolvido | — |
+| P0-02 | Crítica | Datas sem UTC quebram gravação em `timestamptz` | ✅ Resolvido | — |
+| P0-03 | Crítica | Atualização parcial de ocorrência retorna 400 | ✅ Resolvido | — |
+| P0-04 | Crítica | Integração de monitoramento quebrada (porta/endpoint) | 🟡 Parcial | Concluir o agente Rust `backend/defesa-ia` e subir no compose |
+| P0-05 | Crítica | Geração de protocolo com `Count() + 1` | ✅ Resolvido | — |
+| P1-06 | Alta | Módulo de Equipes incompleto no frontend | 🟡 Parcial (~60%) | `EquipeForm` vazio; falta editar/excluir e detalhes completos |
+| P1-07 | Alta | Refresh token ignorado pelo frontend | 🔴 Aberto | Persistir e renovar sessão; fila de 401 no `api.ts` |
+| P1-08 | Alta | Rate limit global atrás do Nginx | 🔴 Aberto | `UseForwardedHeaders` antes do rate limiter |
+| P1-09 | Alta | Dashboard e indicadores com dados fictícios | 🟡 Parcial (~30%) | `DashboardService` ainda mockado; remover números fixos da UI |
+| P1-10 | Alta | Autenticação sem índice único/normalização de e-mail | 🔴 Aberto | Índice único, normalização, `Role`/`Ativo`/`CreatedAt` |
+| P1-11 | Alta | Sem tratamento global de erros e health checks | 🟡 Parcial (~30%) | `/health` estático; sem middleware de exceções; healthcheck só no Postgres |
+| P1-12 | Alta | Ordenação de prioridade lexicográfica | ✅ Resolvido | — |
+| P2-13 | Média | Contratos frontend/backend inconsistentes | ✅ Resolvido | — |
+| P2-14 | Média | Build/lint não validam TypeScript | 🟡 Parcial (~20%) | `tsc --noEmit` e lint passam; falta incluir no `build`/CI |
+| P2-15 | Média | Riscos de infraestrutura Docker/Nginx | 🟡 Parcial (~40%) | Postgres já em localhost; falta `.dockerignore`, non-root, healthchecks, TLS/headers |
+| P2-16 | Média | Falta de paginação e limites de consulta | 🔴 Aberto | Paginação, filtros server-side e `CancellationToken` |
+| P2-17 | Média | Sem testes/CI e com código morto | 🟡 Parcial (~40%) | 31 testes backend; sem CI, sem testes frontend, sem testes do agente Rust |
+| P2-18 | Média | Inconsistências de UX e tema | 🟡 Parcial (~70%) | Tema e erros corrigidos; restam badges fixos, “AO VIVO” e acessibilidade |
 
 ---
 
@@ -187,39 +201,44 @@ tratamento de erro no frontend. Entregue diff e casos de teste.
 ## P0-04 — Integração de monitoramento quebrada
 
 **Arquivos**
-- `backend/DefesaCivil.Api/Controllers/MonitoramentoController.cs:22`
-- `backend/DefesaIA-api/monitor-agent/Dockerfile:10`
-- `backend/DefesaIA-api/monitor-agent/app/main.py:8`
-- `docker-compose.yml:41-48`
+- `backend/DefesaCivil.Api/Controllers/MonitoramentoController.cs`
+- `backend/defesa-ia/` (serviço Rust/Axum em implementação)
+- `docker-compose.yml` / `docker-compose.dev.yml`
+- `backend/DefesaCivil.Api/appsettings.json`
 
-**Problema**
-- O backend chama `http://defesa-ia:8000/monitoramento`.
-- O container realmente construído (`monitor-agent`) escuta na porta **8001**.
-- O `monitor-agent` não possui a rota `/monitoramento`; possui apenas `/` e `/health`.
-- O `main.py` da raiz, que tem `/monitoramento`, não é usado pelo compose.
-- O controller não verifica `IsSuccessStatusCode` nem captura exceções.
+**Problema original**
+- O backend chamava `http://defesa-ia:8000/monitoramento`.
+- O container realmente construído (`monitor-agent`) escutava na porta **8001**.
+- O `monitor-agent` não possuía a rota `/monitoramento`.
+- O `main.py` da raiz, que tinha `/monitoramento`, não era usado pelo compose.
+- O controller não verificava `IsSuccessStatusCode` nem capturava exceções.
 
-**Impacto**
-`GET /api/Monitoramento` falha sempre. O Dashboard cai no fallback estático e a integração “tempo real” não existe.
+**Estado atual (23/11/2026)**
+- A pasta `backend/DefesaIA-api` (Python/FastAPI) foi removida no commit `b89d5c5`.
+- O `MonitoramentoController` já usa `Services:DefesaIAUrl` (fallback `http://defesa-ia:8000`), valida `IsSuccessStatusCode` e retorna 502 com mensagem clara.
+- O Dashboard já consome `/api/Monitoramento` e exibe `monitoramentoError` quando a integração falha.
+- O novo agente Rust está em `backend/defesa-ia` com `Cargo.toml`, domínio, configuração, regras de risco e erros. Ainda faltam `main.rs`, provider Open-Meteo, rotas, testes, Dockerfile e a inclusão no compose.
 
-**Correção esperada**
-1. Definir uma única aplicação Python (usar o `monitor-agent` e adicionar `/monitoramento`, ou containerizar o `main.py`).
-2. Alinhar porta e hostname no compose e no backend (ou usar configuração `Monitoramento:BaseUrl`).
-3. Tratar timeout, status HTTP e falha de rede, retornando erro apropriado.
-4. Proteger o endpoint com `[Authorize]` se for interno.
-5. Substituir os dados simulados por dados reais quando disponível.
+**Correção esperada (restante)**
+1. Implementar `GET /health` e `GET /monitoramento` no agente Rust.
+2. Buscar clima real no Open-Meteo para Brusque, Blumenau, Itajaí, Guabiruba, Gaspar e Camboriú, com cache de 10 minutos.
+3. Classificar risco como `Baixo`, `Moderado`, `Alto` ou `Critico`.
+4. Subir `defesa-ia:8000` no compose (dev: `127.0.0.1:8001:8000`) e configurar `Services__DefesaIAUrl`.
+5. Proteger `MonitoramentoController` com `[Authorize]` e manter timeout/502.
 
 **Critérios de aceite**
 - [ ] `GET /api/Monitoramento` retorna 200 com a lista de cidades.
 - [ ] Indisponibilidade do agente retorna 502/503 claro, não corpo de erro como 200.
 - [ ] Dashboard mostra dados reais ou estado de erro explícito.
 - [ ] Porta/hostname consistentes entre compose, Dockerfile e backend.
+- [ ] Agente tem testes para regras de risco e contrato de `/monitoramento`.
 
 **Prompt para o ChatGPT**
 ```text
-Corrija P0-04. O MonitoramentoController chama defesa-ia:8000/monitoramento, mas o container monitor-agent
-escuta em 8001 e não tem essa rota. Unifique a aplicação Python, alinhe porta/hostname via configuração,
-valide status HTTP e trate erros. Explique a escolha entre main.py e monitor-agent.
+Finalize P0-04 no DefesaERP. O frontend e o MonitoramentoController já estão prontos. Implemente o agente Rust
+em backend/defesa-ia com Axum: /health, /monitoramento, Open-Meteo para 6 cidades, cache de 10 min e risco
+Baixo/Moderado/Alto/Critico. Inclua Dockerfile, compose e testes. Mantenha o contrato [{ cidade, risco, ... }]
+consumido pelo Dashboard.
 ```
 
 ---
@@ -268,36 +287,42 @@ remova o campo obrigatório da UI. Inclua teste de concorrência.
 ## P1-06 — Módulo de Equipes incompleto no frontend
 
 **Arquivos**
-- `frontend/defesa-web/src/components/Equipes/EquipeForm.tsx` (vazio)
-- `frontend/defesa-web/src/components/Equipes/EquipeDetails.tsx` (vazio)
-- `frontend/defesa-web/src/components/Equipes/EquipeList.tsx` (vazio)
-- `frontend/defesa-web/src/App.tsx:44`
-- `frontend/defesa-web/src/components/Equipes/EquipeFilters.tsx:11,18,25,29`
-- `frontend/defesa-web/src/components/Equipes/EquipeCard.tsx:81`
-- `frontend/defesa-web/src/types/equipe.ts:50-67`
+- `frontend/defesa-web/src/components/Equipes/EquipeForm.tsx` (ainda vazio)
+- `frontend/defesa-web/src/components/Equipes/EquipeDetails.tsx`
+- `frontend/defesa-web/src/components/Equipes/EquipeList.tsx`
+- `frontend/defesa-web/src/pages/EquipesPage.tsx`
+- `frontend/defesa-web/src/components/Equipes/EquipeFilters.tsx`
+- `frontend/defesa-web/src/components/Equipes/EquipeCard.tsx`
+- `frontend/defesa-web/src/types/equipe.ts`
 
-**Problema**
-O backend de Equipes está implementado, mas a rota `/equipes` é placeholder e os três componentes principais estão vazios. `EquipeFilters` não compila: prop `onFilter` vs `onFilters`, `setFilters` redeclarado para `hasFilters`, `onSubmit` tipado como `FocusEvent` e chamada a `onFilters` inexistente. `EquipeCard` usa `equipe.reponsavel` (typo). Os enums do frontend divergem do backend.
+**Problema original**
+O backend de Equipes está implementado, mas a rota `/equipes` era placeholder e os três componentes principais estavam vazios. `EquipeFilters` não compilava e os enums do frontend divergiam do backend.
 
-**Impacto**
-Funcionalidade principal inacessível pela interface; código morto e erros de TypeScript quando o módulo for ativado.
+**Estado atual (23/11/2026)**
+- `EquipesPage`, `EquipeList`, `EquipeCard`, `EquipeFilters` e `EquipeDetails` funcionam: listagem, busca, filtros por status/tipo, seleção e detalhes.
+- `App.tsx` registra a rota real `/equipes`.
+- `equipeService` cobre listar, buscar, criar, atualizar, excluir e consultar por status.
+- O formulário `EquipeForm` continua um esqueleto (`{/* Campos serão adicionados aqui */}`), sem campos controlados, validação ou edição.
+- Não há ação de editar/excluir na interface e `EquipeDetails` exibe apenas parte dos campos.
+- `EquipeCard` usa `<div onClick>`; falta suporte a teclado (entra também no P2-18).
 
 **Correção esperada**
-1. Alinhar tipos/enums de equipe com `Entities/Equipes.cs`.
-2. Implementar `EquipeList`, `EquipeCard`, `EquipeFilters`, `EquipeForm` e `EquipeDetails`.
-3. Criar `EquipesPage` e registrar a rota real em `App.tsx`.
-4. Corrigir tipagem do formulário de filtros e o typo do card.
+1. Implementar os campos do `EquipeForm` (nome, descrição, tipo, status, responsável, telefone, e-mail, município, endereço, membros, localização e observações).
+2. Suportar criação e edição, com validação e feedback de erro.
+3. Adicionar ações de editar/excluir na lista e confirmação de exclusão.
+4. Completar `EquipeDetails` com todos os campos relevantes.
+5. Tornar o card acessível por teclado.
 
 **Critérios de aceite**
 - [ ] `/equipes` lista, filtra, cria, edita e exclui equipes.
-- [ ] Nenhum erro de TypeScript/lint nos componentes de Equipes.
-- [ ] Enums e validações alinhados ao backend.
+- [x] Nenhum erro de TypeScript/lint nos componentes de Equipes.
+- [x] Enums e validações alinhados ao backend.
 
 **Prompt para o ChatGPT**
 ```text
-Implemente P1-06. O backend de Equipes já existe, mas EquipeForm/EquipeDetails/EquipeList estão vazios e
-a rota é placeholder. Crie a página completa (listar, filtrar, criar, editar, excluir), corrija EquipeFilters
-e EquipeCard e alinhe os enums com Entities/Equipes.cs. Entregue os arquivos completos.
+Finalize P1-06. A página de Equipes já lista/filtra/detalha, mas EquipeForm está vazio e não há editar/excluir.
+Implemente o formulário completo (criar e editar), ações na lista com confirmação, detalhes completos e
+acessibilidade do card. Mantenha o contrato de equipeService e os tipos atuais.
 ```
 
 ---
@@ -378,29 +403,35 @@ de qualquer origem. Entregue o diff de Program.cs e nginx.conf se necessário.
 - `frontend/defesa-web/src/components/Layout/Sidebar/Sidebar.tsx:43-46`
 - `frontend/defesa-web/src/components/Layout/Topbar/Topbar.tsx:86`
 
-**Problema**
-Clima (`65/15/28.5`), cidades, equipes e alertas de fallback são fixos. A UI exibe “Sistema Online” permanentemente, “+2 nas últimas 24h”, “5 aguardando atendimento”, “Capacidade: 450”, badges fixos “7/12/3” e notificação “7”.
+**Problema original**
+Clima (`65/15/28.5`), cidades, equipes e alertas de fallback eram fixos. A UI exibia “Sistema Online” permanentemente, “+2 nas últimas 24h”, “5 aguardando atendimento”, “Capacidade: 450” e badges fixos “7/12/3”.
+
+**Estado atual (23/11/2026)**
+- O Dashboard já trata falha de `/Dashboard` e `/Monitoramento`: mostra “Dados indisponíveis” e a mensagem de erro na tabela de cidades.
+- `DashboardService` ainda devolve clima, cidades, alertas e equipes mockados no payload.
+- A UI mantém textos e números fixos (“+2 nas últimas 24h”, “5 aguardando atendimento”, “Capacidade: 450”).
+- A Sidebar mantém badges fixos `7`, `12` e `3`.
 
 **Impacto**
 Indicadores enganosos para operação real; difícil distinguir falha de integração de dados válidos.
 
 **Correção esperada**
 1. Remover mocks do caminho de produção ou rotulá-los explicitamente como demonstração.
-2. Integrar clima/monitoramento real ou retornar “indisponível”.
-3. Calcular deltas, capacidade e badges a partir do banco.
-4. Exibir estado de erro quando o Dashboard falhar.
+2. Calcular deltas, capacidade e badges a partir do banco.
+3. Substituir textos fixos por dados reais ou remover os que não têm fonte.
+4. Manter o estado de erro já implementado.
 
 **Critérios de aceite**
 - [ ] Nenhum número fixo no Dashboard em produção.
 - [ ] Badges refletem contagens reais.
-- [ ] Falha do backend é visível para o usuário.
+- [x] Falha do backend é visível para o usuário.
 - [ ] Dados mockados só existem em ambiente de demonstração.
 
 **Prompt para o ChatGPT**
 ```text
-Corrija P1-09. DashboardService retorna clima/cidades/equipes mockados e o frontend tem textos e badges fixos.
-Remova os mocks do fluxo real, calcule indicadores do banco, trate indisponibilidade e atualize Sidebar/Topbar
-para dados reais. Se mantiver demo, proteja com flag de ambiente.
+Finalize P1-09. O Dashboard já exibe erro de integração, mas DashboardService ainda retorna mocks e a UI tem
+textos/badges fixos. Remova os mocks do fluxo real, calcule indicadores do banco, atualize Sidebar/Topbar e
+mantenha fallback explícito apenas em modo demonstração.
 ```
 
 ---
@@ -448,30 +479,35 @@ Inclua migration e testes.
 - `backend/DefesaCivil.Api/Controllers/DashboardController.cs:28`
 - `docker-compose.yml:1-63`
 
-**Problema**
-Não há middleware global de exceções. O Dashboard captura qualquer erro e devolve mensagem genérica. Não há endpoint `/health` próprio, healthchecks no compose, logs estruturados ou `depends_on: condition: service_healthy`.
+**Problema original**
+Não havia middleware global de exceções. O Dashboard capturava qualquer erro e devolvia mensagem genérica. Não havia endpoint `/health` próprio, healthchecks no compose, logs estruturados ou `depends_on: condition: service_healthy`.
+
+**Estado atual (23/11/2026)**
+- Existe `GET /health`, mas estático (`{ status = "ok" }`), sem checar banco ou dependências.
+- O compose já usa `healthcheck` no Postgres e `depends_on: condition: service_healthy` para o backend.
+- Continuam ausentes: middleware global de exceções/ProblemDetails, healthchecks de backend/frontend/agente, logging estruturado e remoção do `try/catch` genérico do `DashboardController`.
 
 **Impacto**
 Diagnóstico difícil, respostas inconsistentes e containers considerados saudáveis mesmo com banco indisponível.
 
 **Correção esperada**
 1. Adicionar `UseExceptionHandler`/ProblemDetails.
-2. Criar `/health` (liveness/readiness) e healthchecks no compose.
-3. Usar `ILogger` estruturado em vez de `Console.WriteLine`.
-4. Configurar `depends_on` com condição de saúde.
-5. Remover try/catch genérico do controller.
+2. Evoluir `/health` para liveness/readiness refletindo banco e agente.
+3. Adicionar healthchecks de backend/frontend/agente no compose.
+4. Usar `ILogger` estruturado.
+5. Remover o `try/catch` genérico do controller.
 
 **Critérios de aceite**
 - [ ] Erros retornam ProblemDetails sem stack trace em produção.
 - [ ] `/health` reflete banco/API.
-- [ ] Compose só inicia dependentes quando o serviço está saudável.
+- [x] Compose só inicia dependentes quando o Postgres está saudável.
 - [ ] Logs incluem correlação e nível adequado.
 
 **Prompt para o ChatGPT**
 ```text
-Implemente P1-11. Adicione middleware global de exceções/ProblemDetails, endpoint /health, healthchecks no
-docker-compose e logging estruturado. Remova o catch genérico do DashboardController e configure dependências
-com condition: service_healthy.
+Finalize P1-11. Já existe /health estático e healthcheck do Postgres no compose. Adicione middleware global de
+exceções/ProblemDetails, readiness real (banco + agente), healthchecks dos serviços e logging estruturado.
+Remova o catch genérico do DashboardController.
 ```
 
 ---
@@ -566,8 +602,14 @@ tabela antes/depois dos contratos.
 - `frontend/defesa-web/tsconfig.app.json`
 - `frontend/defesa-web/vite.config.js`
 
-**Problema**
-`npm run build` executa apenas `vite build`, que remove tipos sem checá-los. `tsconfig.app.json` está órfão (`noEmit:false`, `outDir:dist`) e não é usado por script algum. Erros como os de `EquipeFilters` não bloqueiam o build.
+**Problema original**
+`npm run build` executa apenas `vite build`, que remove tipos sem checá-los. `tsconfig.app.json` está órfão (`noEmit:false`, `outDir:dist`) e não é usado por script algum.
+
+**Estado atual (23/11/2026)**
+- `npx tsc --noEmit -p tsconfig.json` passa sem erros.
+- `npm run lint` passa sem erros.
+- O script `build` continua `vite build` e não valida tipos.
+- `tsconfig.app.json` continua órfão e divergente do `tsconfig.json`.
 
 **Impacto**
 TypeScript estrito configurado, mas sem efeito prático no CI.
@@ -579,13 +621,13 @@ TypeScript estrito configurado, mas sem efeito prático no CI.
 
 **Critérios de aceite**
 - [ ] `npm run build` falha em erro de tipo.
-- [ ] `npm run lint` passa.
+- [x] `npm run lint` passa.
 - [ ] Configuração de TS é única e documentada.
 
 **Prompt para o ChatGPT**
 ```text
-Corrija P2-14. O build usa apenas vite build e não valida tipos. Ajuste scripts para tsc --noEmit (ou tsc -b),
-limpe tsconfig.app.json e garanta lint no CI. Mostre os comandos e possíveis erros encontrados.
+Finalize P2-14. tsc --noEmit e lint já passam. Inclua typecheck no script build e no CI, remova/corrija
+tsconfig.app.json e documente a configuração única de TS.
 ```
 
 ---
@@ -593,14 +635,14 @@ limpe tsconfig.app.json e garanta lint no CI. Mostre os comandos e possíveis er
 ## P2-15 — Riscos de infraestrutura Docker/Nginx
 
 **Arquivos**
-- `docker-compose.yml:10-11,50-59`
-- `docker-compose.dev.yml:10-11,54-63`
+- `docker-compose.yml`
+- `docker-compose.dev.yml`
 - `frontend/defesa-web/nginx.conf`
 - `backend/DefesaCivil.Api/Dockerfile`
 - `frontend/defesa-web/Dockerfile`
-- `backend/DefesaIA-api/monitor-agent/Dockerfile`
+- `backend/defesa-ia/Dockerfile` (a criar)
 
-**Problema**
+**Problema original**
 - Postgres exposto em `5432` no host.
 - Portainer exposto em `9000/9443` com `/var/run/docker.sock`.
 - Sem healthchecks, sem `.dockerignore`, containers rodando como root.
@@ -608,19 +650,26 @@ limpe tsconfig.app.json e garanta lint no CI. Mostre os comandos e possíveis er
 - `UseHttpsRedirection` em container HTTP-only.
 - `AllowedHosts: localhost` limita acesso por domínio.
 
+**Estado atual (23/11/2026)**
+- Postgres e Portainer já estão publicados apenas em `127.0.0.1` nos dois composes.
+- O Postgres tem healthcheck e o backend espera `service_healthy`.
+- Portainer continua no profile padrão, com acesso ao `docker.sock`.
+- Backend, frontend e agente ainda não têm healthcheck; não há `.dockerignore`; containers rodam como root.
+- Nginx continua sem TLS/headers de segurança.
+- `Program.cs` ainda chama `UseHttpsRedirection()` (e `UseHsts()` em produção) atrás do proxy HTTP.
+
 **Impacto**
 Superfície de ataque maior, builds lentos e comportamento incorreto em produção.
 
 **Correção esperada**
-1. Não publicar portas de banco; usar rede interna.
-2. Mover Portainer para profile opcional e restringir acesso.
-3. Adicionar `.dockerignore`, usuários non-root e healthchecks.
-4. Configurar TLS/headers no Nginx (ou proxy externo).
-5. Parametrizar `AllowedHosts` e CORS por ambiente.
-6. Reavaliar `UseHttpsRedirection` atrás do proxy.
+1. Mover Portainer para profile opcional (`profiles: ["tools"]`).
+2. Adicionar `.dockerignore`, usuários non-root e healthchecks de backend/frontend/agente.
+3. Configurar TLS/headers no Nginx (ou proxy externo).
+4. Parametrizar `AllowedHosts` e CORS por ambiente.
+5. Reavaliar `UseHttpsRedirection` atrás do proxy.
 
 **Critérios de aceite**
-- [ ] Postgres não acessível externamente em produção.
+- [x] Postgres não acessível externamente em produção (apenas loopback).
 - [ ] Portainer não exposto por padrão.
 - [ ] Containers non-root e com healthcheck.
 - [ ] HTTPS/headers configurados no edge.
@@ -628,9 +677,9 @@ Superfície de ataque maior, builds lentos e comportamento incorreto em produç�
 
 **Prompt para o ChatGPT**
 ```text
-Corrija P2-15. Ajuste docker-compose/Dockerfiles/nginx para produção: remover exposição de Postgres e Portainer,
-adicionar .dockerignore, usuários non-root, healthchecks, TLS/security headers e configurar AllowedHosts/CORS por
-ambiente. Explique o impacto de UseHttpsRedirection atrás do proxy.
+Finalize P2-15. Postgres/Portainer já estão em loopback e o Postgres tem healthcheck. Mova o Portainer para
+profile opcional, adicione .dockerignore, usuários non-root, healthchecks dos serviços, TLS/security headers no
+Nginx e parametrize AllowedHosts/CORS. Reavalie UseHttpsRedirection atrás do proxy.
 ```
 
 ---
@@ -670,35 +719,42 @@ Implemente P2-16. Adicione paginação com limite máximo em Alertas/Ocorrência
 ## P2-17 — Sem testes/CI e com código morto
 
 **Arquivos**
-- Repositório inteiro
-- `backend/DefesaIA-api/main.py`
-- `backend/DefesaIA-api/requirements.txt`
-- `backend/DefesaIA-api/monitor-agent/requirements.txt`
-- `frontend/defesa-web/src/components/Equipes/*` (arquivos vazios)
+- `backend/DefesaCivil.Api.Tests/` (31 testes)
+- `backend/defesa-ia/tests/` (a criar)
+- `frontend/defesa-web/` (sem testes automatizados)
+- `.github/workflows/` (inexistente)
+- `frontend/defesa-web/src/components/Equipes/EquipeForm.tsx` (esqueleto)
 
-**Problema**
-Não há testes (xUnit, Vitest/RTL, pytest) nem CI. Há duas aplicações Python sobrepostas, uma sem uso e com encoding corrompido. Requirements Python não são fixados.
+**Problema original**
+Não havia testes (xUnit, Vitest/RTL, pytest) nem CI. Havia duas aplicações Python sobrepostas, uma sem uso e com encoding corrompido. Requirements Python não eram fixados.
+
+**Estado atual (23/11/2026)**
+- O backend .NET tem 31 testes (`[Fact]`/`[Theory]`) cobrindo datas UTC, update parcial, protocolo, prioridade, solicitações e inicialização do banco.
+- O código Python duplicado foi removido junto com `backend/DefesaIA-api`.
+- Não há pipeline de CI, testes de frontend (Vitest/RTL) nem testes do agente Rust.
+- `EquipeForm` continua como esqueleto (código morto até o P1-06).
 
 **Impacto**
 Regressões silenciosas, baixa confiança para refatorar e builds não reproduzíveis.
 
 **Correção esperada**
-1. Criar projetos de teste e pipeline (build, lint, typecheck, test).
-2. Remover ou integrar o `main.py` duplicado.
-3. Fixar dependências Python.
-4. Remover arquivos vazios/dead code.
-5. Adicionar README raiz com setup e arquitetura.
+1. Criar pipeline CI: build/test .NET, `cargo fmt --check`/`clippy`/`test`, `npm lint`/`tsc`/test.
+2. Adicionar testes de frontend nos fluxos críticos.
+3. Adicionar testes Rust para regras de risco e contrato de `/monitoramento`.
+4. Remover/completar código morto (`EquipeForm`).
+5. Atualizar README com o novo agente e setup completo.
 
 **Critérios de aceite**
 - [ ] CI executa build/lint/test em PR.
 - [ ] Cobertura mínima definida e cumprida nos fluxos críticos.
-- [ ] Apenas uma aplicação Python ativa.
-- [ ] README permite subir o projeto do zero.
+- [x] Apenas uma aplicação de agente ativa (`backend/defesa-ia`; Python removido).
+- [ ] README permite subir o projeto do zero, incluindo o agente.
 
 **Prompt para o ChatGPT**
 ```text
-Implemente P2-17. Proponha a estrutura de testes (xUnit, Vitest/RTL, pytest), pipeline de CI e remoção do
-código Python duplicado. Fixe dependências e entregue um README com setup local e Docker.
+Finalize P2-17. O backend já tem 31 testes e o Python duplicado foi removido. Crie o pipeline de CI (dotnet,
+cargo fmt/clippy/test, npm lint/tsc/test), testes de frontend e testes Rust de risco/contrato, e atualize o README
+com o novo serviço defesa-ia.
 ```
 
 ---
@@ -706,63 +762,79 @@ código Python duplicado. Fixe dependências e entregue um README com setup loca
 ## P2-18 — Inconsistências de UX e tema
 
 **Arquivos**
-- `frontend/defesa-web/src/pages/AlertasPage.tsx:60`
-- `frontend/defesa-web/src/pages/OcorrenciaPage.tsx:59`
-- `frontend/defesa-web/src/components/Ocorrencias/OcorrenciaForm.tsx:27-36`
-- `frontend/defesa-web/src/pages/OcorrenciaPage.tsx:47-56`
-- `frontend/defesa-web/src/components/Alertas/AlertaList.tsx:13-39`
+- `frontend/defesa-web/src/pages/AlertasPage.tsx`
+- `frontend/defesa-web/src/pages/OcorrenciaPage.tsx`
+- `frontend/defesa-web/src/components/Ocorrencias/OcorrenciaForm.tsx`
+- `frontend/defesa-web/src/components/Alertas/AlertaList.tsx`
+- `frontend/defesa-web/src/components/Layout/Topbar/Topbar.tsx`
+- `frontend/defesa-web/src/components/Equipes/EquipeCard.tsx`
+- `frontend/defesa-web/src/components/Ocorrencias/OcorrenciaCard.tsx`
 
-**Problema**
-Alertas/Ocorrências fixam tema escuro (`bg-[#0b1222]`) ignorando o ThemeToggle. O formulário de ocorrência engole erros sem feedback. `handleChangeStatus` não tem try/catch. Estados vazios usam vermelho (parecem erro). Cards clicáveis não são acessíveis por teclado.
+**Problema original**
+Alertas/Ocorrências fixavam tema escuro (`bg-[#0b1222]`) ignorando o ThemeToggle. O formulário de ocorrência engolia erros sem feedback. `handleChangeStatus` não tinha try/catch. Estados vazios usavam vermelho (pareciam erro). Cards clicáveis não eram acessíveis por teclado.
+
+**Estado atual (23/11/2026)**
+- As páginas usam classes `dark:` e o tema claro/escuro funciona.
+- `handleChangeStatus` tem try/catch e exibe erro; formulários já mostram feedback de falha.
+- Estados vazios e de erro estão diferenciados nas listas.
+- Continuam pendentes: badge “AO VIVO” fixo no Topbar, badges fixos da Sidebar (P1-09) e cards `<div onClick>` sem `role`/`tabIndex`/teclado.
 
 **Impacto**
-Experiência inconsistente e difícil de operar; falhas parecem sucesso.
+Experiência inconsistente e difícil de operar; elementos clicáveis inacessíveis.
 
 **Correção esperada**
-1. Usar classes de tema consistentes (`dark:`).
-2. Exibir erros de formulário e de mudança de status.
-3. Diferenciar vazio de erro.
-4. Melhorar acessibilidade (botão/link, foco, aria).
+1. Remover ou condicionar o badge “AO VIVO” a dados reais.
+2. Resolver badges fixos junto com o P1-09.
+3. Transformar cards clicáveis em botões/links acessíveis (foco, Enter/Espaço, aria).
+4. Revisar contraste e estados de foco nas telas restantes.
 
 **Critérios de aceite**
-- [ ] Alternância claro/escuro funciona em todas as telas.
-- [ ] Toda falha de operação é visível.
-- [ ] Estados vazios e de erro são distintos.
+- [x] Alternância claro/escuro funciona em todas as telas.
+- [x] Toda falha de operação é visível.
+- [x] Estados vazios e de erro são distintos.
 - [ ] Ações principais são acessíveis por teclado.
 
 **Prompt para o ChatGPT**
 ```text
-Corrija P2-18. Padronize o tema nas páginas de Alertas/Ocorrências, adicione feedback de erro nos formulários
-e na mudança de status, diferencie estado vazio de erro e melhore acessibilidade dos cards/ações.
+Finalize P2-18. Tema e feedback de erro já estão corretos. Remova/condicione o badge AO VIVO, alinhe badges
+com dados reais (P1-09) e torne EquipeCard/OcorrenciaCard acessíveis por teclado (role, tabIndex, Enter/Espaço,
+foco visível).
 ```
 
 ---
 
 # Plano de correção sugerido
 
-## Fase 0 — Baseline
-- Instalar dependências e rodar build/lint/typecheck/testes existentes.
-- Registrar os erros reais antes de alterar código.
+## Fase 0 — Baseline (concluída em 23/11/2026)
+- `npx tsc --noEmit` e `npm run lint` passam no frontend.
+- Backend .NET com 31 testes automatizados.
+- P0-01, P0-02, P0-03, P0-05, P1-12 e P2-13 resolvidos.
 
-## Fase 1 — Bloqueadores (P0)
-- Schema/migrations e startup fail-fast.
-- Datas UTC.
-- Update parcial de ocorrência.
-- Monitoramento.
-- Protocolo atômico.
+## Fase 1 — Bloqueador restante (P0)
+- Concluir o agente Rust `backend/defesa-ia` e a integração de monitoramento (P0-04).
 
 ## Fase 2 — Segurança e confiabilidade (P1)
-- Refresh token/rotação/revogação.
-- Forwarded headers e rate limit real.
-- E-mail único/normalizado e perfis.
-- Erros globais/health/logs.
-- Remoção de mocks e ordenação de prioridade.
+- Forwarded headers e rate limit real (P1-08).
+- E-mail único/normalizado e perfis (P1-10).
+- Refresh token/rotação/revogação (P1-07).
+- Erros globais, health e logs (P1-11).
+- Formulário e CRUD completo de Equipes (P1-06).
+- Remoção de mocks do Dashboard (P1-09).
 
 ## Fase 3 — Qualidade (P2)
-- Contratos, typecheck/CI, paginação, índices, infra, testes e limpeza.
+- Typecheck no build/CI (P2-14).
+- Infra Docker/Nginx (P2-15).
+- Paginação, índices e `CancellationToken` (P2-16).
+- Testes de frontend/Rust e pipeline CI (P2-17).
+- Acessibilidade e badges reais (P2-18).
 
-## Fase 4 — UX
-- Tema, feedback de erro, acessibilidade e estados.
+## Sequência sugerida para a semana
+1. **Seg:** agente Rust + compose + integração (P0-04).
+2. **Ter:** P1-08 + P2-14 + P1-11.
+3. **Qua:** P1-10 + P1-07.
+4. **Qui:** P1-06 + resíduos de P2-18.
+5. **Sex:** P1-09 + QA + documentação.
+6. **Semana seguinte:** P2-15, P2-16, P2-17.
 
 ---
 
@@ -785,9 +857,13 @@ e na mudança de status, diferencie estado vazio de erro e melhore acessibilidad
 | `backend/DefesaCivil.Api/DTOs/Ocorrencia/OcorrenciaResponseDto.cs` | P2-13 |
 | `backend/DefesaCivil.Api/DTOs/Alerta/AlertaDtos.cs` | P2-13 |
 | `backend/DefesaCivil.Api/Entities/Equipes.cs` | P1-06, P2-13 |
-| `backend/DefesaIA-api/monitor-agent/Dockerfile` | P0-04 |
-| `backend/DefesaIA-api/monitor-agent/app/main.py` | P0-04 |
-| `backend/DefesaIA-api/main.py` | P0-04, P2-17 |
+| `backend/defesa-ia/Cargo.toml` | P0-04, P2-17 |
+| `backend/defesa-ia/src/config.rs` | P0-04 |
+| `backend/defesa-ia/src/domain.rs` | P0-04 |
+| `backend/defesa-ia/src/risk.rs` | P0-04, P2-17 |
+| `backend/defesa-ia/src/weather.rs` | P0-04 |
+| `backend/defesa-ia/src/routes.rs` | P0-04 |
+| `backend/defesa-ia/Dockerfile` | P0-04, P2-15 |
 | `frontend/defesa-web/src/App.tsx` | P1-06 |
 | `frontend/defesa-web/src/components/Equipes/*` | P1-06 |
 | `frontend/defesa-web/src/contexts/AuthContext.tsx` | P1-07 |
@@ -803,19 +879,27 @@ e na mudança de status, diferencie estado vazio de erro e melhore acessibilidad
 | `frontend/defesa-web/package.json` | P2-14 |
 | `frontend/defesa-web/tsconfig.app.json` | P2-14 |
 | `frontend/defesa-web/nginx.conf` | P1-08, P2-15 |
+| `backend/DefesaCivil.Api/appsettings.json` | P0-04 |
 | `docker-compose.yml` | P0-04, P1-11, P2-15 |
-| `docker-compose.dev.yml` | P2-15 |
+| `docker-compose.dev.yml` | P0-04, P2-15 |
+| `.env.example` | P0-04 |
 
 ---
 
-# Decisões pendentes
+# Decisões
 
-1. **Banco:** preservar dados existentes (migration corretiva) ou recriar o schema?
-2. **Autenticação:** manter JWT em `localStorage` ou migrar para cookie `httpOnly` com refresh persistido?
-3. **Registro público:** manter aberto, exigir aprovação ou restringir a administradores?
-4. **Monitoramento:** evoluir o `monitor-agent` ou containerizar o `main.py` da raiz?
-5. **Dados mockados:** remover por completo ou manter atrás de uma flag de demonstração?
-6. **Deploy:** TLS será terminado no Nginx do projeto ou em um proxy externo?
+## Tomadas em 23/11/2026
+1. **Agente de monitoramento:** Rust/Axum no monorepo, em `backend/defesa-ia`.
+2. **Fonte de clima:** Open-Meteo (sem chave), com provider preparado para troca futura.
+3. **Escopo do MVP do agente:** clima + risco por cidade; sem LLM/Rig nesta etapa.
+4. **Meta da semana:** fechar P0 + P1; P2-15/P2-16/P2-17 ficam para a semana seguinte.
+5. **Contrato:** `GET /monitoramento` continua retornando uma lista compatível com o Dashboard (`cidade`, `risco`, ...).
+
+## Ainda pendentes
+1. **Autenticação:** manter JWT em `localStorage` ou migrar para cookie `httpOnly` com refresh persistido?
+2. **Registro público:** manter aberto, exigir aprovação ou restringir a administradores?
+3. **Dados mockados:** remover por completo ou manter atrás de uma flag de demonstração?
+4. **Deploy:** TLS será terminado no Nginx do projeto ou em um proxy externo?
 
 ---
 
@@ -824,7 +908,8 @@ e na mudança de status, diferencie estado vazio de erro e melhore acessibilidad
 Esta auditoria é estática. Antes de corrigir, rode:
 
 ```bash
-cd backend/DefesaCivil.Api && dotnet build
+cd backend/DefesaCivil.Api && dotnet build && dotnet test
+cd backend/defesa-ia && cargo fmt --check && cargo clippy -- -D warnings && cargo test
 cd frontend/defesa-web && npm install && npm run lint && npx tsc --noEmit
 ```
 

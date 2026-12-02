@@ -10,6 +10,9 @@
 **/obj/
 *.user
 
+# Rust build artifacts
+backend/defesa-ia/target/
+
 # SQLite (arquivos temporarios do WAL)
 *.db-shm
 *.db-wal

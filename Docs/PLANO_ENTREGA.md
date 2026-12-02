@@ -1,7 +1,7 @@
 # Plano de Entrega - Backend + Frontend
 
 > **Projeto:** DefesaERP  
-> **Data:** 01/11/2026  
+> **Data:** 01/12/2026  
 > **Objetivo:** criar/corrigir backend e frontend na Defesa, commitar e testar/revisar em casa.
 
 ---
@@ -64,8 +64,8 @@
 
 ### Testes
 
-- **Solicitações:** projeto `backend/DefesaCivil.Api.Tests` com 15 testes xUnit de integração e validação.
-- **Demais módulos:** ainda sem testes automatizados.
+- **Solicitações:** projeto `backend/DefesaCivil.Api.Tests` com 15 testes xUnit de integração e validação. + 56 testes integration em todo o backend.
+- **Demais módulos:** ainda sem testes automatizados (smoke test manual na etapa atual).
 - O frontend não tem script `test`, Vitest, Jest ou Playwright.
 - O teste em casa continua sendo **smoke test manual** para os fluxos não cobertos.
 
@@ -146,7 +146,7 @@ Criar a primeira conta em `/register`.
 
 ### 5.1 Criar módulo de Solicitações
 
-> **Status (19/11/2026): concluído.** CRUD em `/api/Solicitacoes`, migration `AddSolicitacoes`, upgrade do SQLite de desenvolvimento e 15 testes xUnit.
+> **Status (01/12/2026): concluído.** CRUD em `/api/Solicitacoes`, migration `AddSolicitacoes`, upgrade do SQLite de desenvolvimento. Build Release: 0 erros / 0 avisos. Design System criado (Web + React Native).
 
 Criar:
 
@@ -721,7 +721,9 @@ Considerar pronto quando:
 ### Se faltar tempo
 
 - Priorizar backend + migrations + integração mínima.
-- Deixar polimento visual e testes automatizados para a próxima etapa.
+- Design System criado (tokens compartilhados Web + React Native)
+- Testes automatizados ficam para a etapa seguinte (já: 56 testes passing)
+- Próximo módulo: Vistorias (início do próximo plantão)
 
 ---
 
