@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using DefesaCivil.Api.Common;
 
@@ -39,7 +40,10 @@ namespace DefesaERP.Services
                 return null;
             return ToResponseDto(ocorrencia);
         }
-        public async Task<OcorrenciaResponseDto> Create(CreateOcorrenciaDto dto)
+        public async Task<OcorrenciaResponseDto> Create(
+            CreateOcorrenciaDto dto,
+            string? usuarioId = null,
+            string? usuario = null)
         {
             var now = DateTime.UtcNow;
 
@@ -72,17 +76,26 @@ namespace DefesaERP.Services
             ocorrencia.NumeroProtocolo = $"OC-{now:yyyyMMdd}-{ocorrencia.Id:D4}";
             await _context.SaveChangesAsync();
 
+            AddHistorico(ocorrencia, "Criada", new(), CapturarCampos(ocorrencia), usuarioId, usuario);
+            await _context.SaveChangesAsync();
+
             await tx.CommitAsync();
 
             return ToResponseDto(ocorrencia);
         }
-        public async Task<OcorrenciaResponseDto?> Update(int id, UpdateOcorrenciaDto dto)
+        public async Task<OcorrenciaResponseDto?> Update(
+            int id,
+            UpdateOcorrenciaDto dto,
+            string? usuarioId = null,
+            string? usuario = null)
         {
             var ocorrencia = await _context.Ocorrencias
             .FirstOrDefaultAsync(o => o.Id == id);
 
             if (ocorrencia == null)
                 return null;
+
+            var antes = CapturarCampos(ocorrencia);
 
             ocorrencia.TipoOcorrencia = dto.TipoOcorrencia ?? ocorrencia.TipoOcorrencia;
             ocorrencia.Descricao = dto.Descricao ?? ocorrencia.Descricao;
@@ -104,11 +117,15 @@ namespace DefesaERP.Services
 
             ocorrencia.UpdateAt = DateTime.UtcNow;
 
+            var depois = CapturarCampos(ocorrencia);
+            if (TemAlteracoes(antes, depois))
+                AddHistorico(ocorrencia, "Atualizada", antes, depois, usuarioId, usuario);
+
             await _context.SaveChangesAsync();
 
             return ToResponseDto(ocorrencia);
         }
-        public async Task<bool> Delete(int id)
+        public async Task<bool> Delete(int id, string? usuarioId = null, string? usuario = null)
         {
             var ocorrencia = await _context.Ocorrencias
                 .FirstOrDefaultAsync(o => o.Id == id);
@@ -116,10 +133,34 @@ namespace DefesaERP.Services
             if (ocorrencia == null)
                 return false;
 
+            AddHistorico(ocorrencia, "Excluída", CapturarCampos(ocorrencia), new(), usuarioId, usuario);
             _context.Ocorrencias.Remove(ocorrencia);
             await _context.SaveChangesAsync();
 
             return true;
+        }
+
+        public async Task<List<OcorrenciaHistoricoDto>> GetHistorico(int ocorrenciaId)
+        {
+            var historicos = await _context.OcorrenciasHistorico
+                .Where(h => h.OcorrenciaId == ocorrenciaId)
+                .OrderByDescending(h => h.DataHoraUtc)
+                .ThenByDescending(h => h.Id)
+                .ToListAsync();
+
+            return historicos.Select(h => new OcorrenciaHistoricoDto
+            {
+                Id = h.Id,
+                OcorrenciaId = h.OcorrenciaId,
+                NumeroProtocolo = h.NumeroProtocolo,
+                Acao = h.Acao,
+                UsuarioId = h.UsuarioId,
+                Usuario = h.Usuario,
+                DataHoraUtc = DateTimeUtc.Normalize(h.DataHoraUtc),
+                Alteracoes = JsonSerializer.Deserialize<Dictionary<string, OcorrenciaCampoHistoricoDto>>(
+                    h.AlteracoesJson) ?? throw new InvalidOperationException(
+                    $"Histórico inválido para a ocorrência {h.OcorrenciaId}.")
+            }).ToList();
         }
 
         public async Task<List<OcorrenciaResponseDto>> GetByStatus(string status)
@@ -198,6 +239,71 @@ namespace DefesaERP.Services
                 CreatedAt = DateTimeUtc.Normalize(ocorrencia.CreateAt),
                 UpdatedAt = DateTimeUtc.Normalize(ocorrencia.UpdateAt)
             };
+        }
+
+        private void AddHistorico(
+            Ocorrencias ocorrencia,
+            string acao,
+            Dictionary<string, string?> antes,
+            Dictionary<string, string?> depois,
+            string? usuarioId,
+            string? usuario)
+        {
+            _context.OcorrenciasHistorico.Add(new OcorrenciaHistorico
+            {
+                OcorrenciaId = ocorrencia.Id,
+                NumeroProtocolo = ocorrencia.NumeroProtocolo,
+                Acao = acao,
+                UsuarioId = usuarioId,
+                Usuario = string.IsNullOrWhiteSpace(usuario) ? "Sistema" : usuario,
+                DataHoraUtc = DateTime.UtcNow,
+                AlteracoesJson = JsonSerializer.Serialize(CalcularAlteracoes(antes, depois))
+            });
+        }
+
+        private static Dictionary<string, string?> CapturarCampos(Ocorrencias ocorrencia) => new()
+        {
+            ["tipoOcorrencia"] = ocorrencia.TipoOcorrencia,
+            ["descricao"] = ocorrencia.Descricao,
+            ["dataHora"] = DateTimeUtc.Normalize(ocorrencia.DataHora).ToString("O"),
+            ["cidade"] = ocorrencia.Cidade,
+            ["bairro"] = ocorrencia.Bairro,
+            ["endereco"] = ocorrencia.Endereco,
+            ["latitude"] = ocorrencia.Latitude,
+            ["longitude"] = ocorrencia.Longitude,
+            ["status"] = ocorrencia.Status,
+            ["prioridade"] = ocorrencia.Prioridade,
+            ["responsavel"] = ocorrencia.Responsavel,
+            ["telefoneSolicitante"] = ocorrencia.TelefoneSolicitante,
+            ["nomeSolicitante"] = ocorrencia.NomeSolicitante,
+            ["observacoes"] = ocorrencia.Observacoes
+        };
+
+        private static bool TemAlteracoes(
+            Dictionary<string, string?> antes,
+            Dictionary<string, string?> depois) =>
+            CalcularAlteracoes(antes, depois).Count > 0;
+
+        private static Dictionary<string, OcorrenciaCampoHistoricoDto> CalcularAlteracoes(
+            Dictionary<string, string?> antes,
+            Dictionary<string, string?> depois)
+        {
+            var alteracoes = new Dictionary<string, OcorrenciaCampoHistoricoDto>();
+
+            foreach (var campo in antes.Keys.Union(depois.Keys))
+            {
+                antes.TryGetValue(campo, out var valorAntes);
+                depois.TryGetValue(campo, out var valorDepois);
+
+                if (valorAntes != valorDepois)
+                    alteracoes[campo] = new OcorrenciaCampoHistoricoDto
+                    {
+                        Antes = valorAntes,
+                        Depois = valorDepois
+                    };
+            }
+
+            return alteracoes;
         }
 
     }

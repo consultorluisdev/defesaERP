@@ -4,6 +4,7 @@ using DefesaERP.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
+using System.Security.Claims;
 using System.Threading.Tasks;
 
 namespace DefesaERP.Controllers
@@ -38,13 +39,23 @@ namespace DefesaERP.Controllers
 
             return Ok(ocorrencia);
         }
+
+        [HttpGet("{id:int}/historico")]
+        public async Task<ActionResult<List<OcorrenciaHistoricoDto>>> GetHistorico(int id)
+        {
+            return Ok(await _service.GetHistorico(id));
+        }
+
         [HttpPost]
         public async Task<ActionResult<OcorrenciaResponseDto>> Create([FromBody] CreateOcorrenciaDto dto)
         {
             if(!ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            var ocorrencia = await _service.Create(dto);
+            var ocorrencia = await _service.Create(
+                dto,
+                User.FindFirstValue(ClaimTypes.NameIdentifier),
+                User.FindFirstValue(ClaimTypes.Email));
             return CreatedAtAction(nameof(GetById), new { id = ocorrencia.Id }, ocorrencia);
         }
         [HttpPut("{id}")]
@@ -53,7 +64,11 @@ namespace DefesaERP.Controllers
             if(!ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            var ocorrencia = await _service.Update(id, dto);
+            var ocorrencia = await _service.Update(
+                id,
+                dto,
+                User.FindFirstValue(ClaimTypes.NameIdentifier),
+                User.FindFirstValue(ClaimTypes.Email));
 
             if(ocorrencia == null)
                 return NotFound($"Ocorrencia com ID {id} não encontrada.");
@@ -64,7 +79,10 @@ namespace DefesaERP.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult> Delete(int id)
         {
-            var result = await _service.Delete(id);
+            var result = await _service.Delete(
+                id,
+                User.FindFirstValue(ClaimTypes.NameIdentifier),
+                User.FindFirstValue(ClaimTypes.Email));
 
             if(!result)
                 return NotFound($"Ocorrencia com ID {id} não encontrada.");

@@ -25,7 +25,8 @@ public static class DatabaseInitializer
     {
         "20261101175213_InitialCreate",
         "20261120022101_AddSolicitacoes",
-        "20261124024857_AddVistorias",      // ajuste para o ID real da migration
+        "20261124024857_AddVistorias",
+        "20261202012306_AddRiscos",      // ajuste para o ID real da migration
         "20261124_AddViaturas"        // ajuste para o ID real da migration
     };
 

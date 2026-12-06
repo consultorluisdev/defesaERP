@@ -1,17 +1,18 @@
-export type AbrigoStatus = 'Disponivel' | 'Lotado' | 'EmManutencao' | 'Fechado';
-
 export interface Abrigo {
-  id: string;
+  id: number;
   nome: string;
-  endereco: string;
-  bairro: string;
-  cidade: string;
+  disponivel: boolean;
   capacidade: number;
-  ocupacao: number;
-  status: AbrigoStatus;
-  responsavel: string;
-  telefone: string;
-  observacoes: string;
 }
 
-export type AbrigoFormData = Omit<Abrigo, 'id'>;
+export interface CreateAbrigoDto {
+  nome: string;
+  disponivel: boolean;
+  capacidade: number;
+}
+
+export interface UpdateAbrigoDto {
+  nome?: string;
+  disponivel?: boolean;
+  capacidade?: number;
+}

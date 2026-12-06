@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ClipboardList } from 'lucide-react';
 import { SolicitacaoFilters } from '../components/Solicitacoes/SolicitacaoFilters';
 import { SolicitacaoList } from '../components/Solicitacoes/SolicitacaoList';
 import { SolicitacaoForm } from '../components/Solicitacoes/SolicitacaoForm';
@@ -8,6 +9,7 @@ import {
     CreateSolicitacaoDto,
     Solicitacao,
 } from '../types/solicitacao';
+import { OperationalPageHeader } from '../components/Shared/OperationalPageHeader';
 
 const SolicitacaoPage: React.FC = () => {
     const [solicitacoes, setSolicitacoes] = useState<Solicitacao[]>([]);
@@ -24,7 +26,7 @@ const SolicitacaoPage: React.FC = () => {
     const [selectedSolicitacao, setSelectedSolicitacao] =
         useState<Solicitacao | null>(null);
 
-    const carregarSolicitacoes = async () => {
+    const carregarSolicitacoes = useCallback(async () => {
         try {
             setLoading(true);
             setError(null);
@@ -36,11 +38,11 @@ const SolicitacaoPage: React.FC = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
-        carregarSolicitacoes();
-    }, []);
+        void carregarSolicitacoes();
+    }, [carregarSolicitacoes]);
 
     const solicitacoesFiltradas = useMemo(() => {
         const termo = busca.trim().toLowerCase();
@@ -100,30 +102,28 @@ const SolicitacaoPage: React.FC = () => {
     };
 
     return (
-        <div className='min-h-full p-4 text-gray-900 sm:p-6 dark:text-gray-100'>
+        <div className='space-y-6 p-4 text-gray-900 sm:p-6 dark:text-gray-100'>
             <div className='mx-auto max-w-7xl'>
-                <div className='mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between'>
-                    <div>
-                        <h1 className='text-xl font-bold text-gray-900 dark:text-gray-100'>
-                            Solicitações
-                        </h1>
-
-                        <p className='mt-1 text-sm text-gray-600 dark:text-gray-400'>
-                            Gerencie as solicitações recebidas pela Defesa Civil
-                        </p>
-                    </div>
-
-                    <button
-                        type='button'
-                        onClick={() => {
-                            setError(null);
-                            setShowForm(true);
-                        }}
-                        className='rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-500'
-                    >
-                        + Nova Solicitação
-                    </button>
-                </div>
+                <OperationalPageHeader
+                    eyebrow='Registro de demandas'
+                    title='Solicitações'
+                    description='Acompanhe pedidos recebidos, filtre prioridades e registre novas solicitações.'
+                    icon={<ClipboardList size={15} />}
+                    loading={loading}
+                    onRefresh={() => void carregarSolicitacoes()}
+                    action={
+                        <button
+                            type='button'
+                            onClick={() => {
+                                setError(null);
+                                setShowForm(true);
+                            }}
+                            className='inline-flex items-center gap-2 rounded-xl border border-white/20 bg-cyan-400/15 px-4 py-2.5 text-sm font-semibold text-cyan-100 transition hover:bg-cyan-400/25'
+                        >
+                            + Nova solicitação
+                        </button>
+                    }
+                />
 
                 {error && (
                     <div className='mb-6 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-300'>

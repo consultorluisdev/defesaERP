@@ -1,3 +1,5 @@
+import { MonitorCog } from 'lucide-react';
+import { ConfiguracaoSection, ConfiguracaoToggle } from './ConfiguracaoSection';
 import type { ConfiguracaoSistema } from '../../types/configuracao';
 
 interface Props {
@@ -7,14 +9,19 @@ interface Props {
 
 export function ConfiguracaoSistemaSection({ dados, onChange }: Props) {
   const cls =
-    'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100';
-  const label = 'text-xs font-medium text-gray-600 dark:text-gray-400';
+    'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100';
+  const label = 'grid gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400';
+
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900">
-      <h3 className="mb-3 text-sm font-semibold text-gray-900 dark:text-gray-100">Sistema</h3>
-      <div className="space-y-3">
-        <div>
-          <label className={label}>Tema</label>
+    <ConfiguracaoSection
+      id="config-sistema"
+      title="Preferências do sistema"
+      description="Personalize a aparência e as rotinas automáticas."
+      icon={<MonitorCog size={20} />}
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className={label}>
+          Tema
           <select
             className={cls}
             value={dados.tema}
@@ -26,9 +33,9 @@ export function ConfiguracaoSistemaSection({ dados, onChange }: Props) {
             <option value="escuro">Escuro</option>
             <option value="sistema">Sistema</option>
           </select>
-        </div>
-        <div>
-          <label className={label}>Densidade</label>
+        </label>
+        <label className={label}>
+          Densidade da interface
           <select
             className={cls}
             value={dados.densidade}
@@ -40,20 +47,22 @@ export function ConfiguracaoSistemaSection({ dados, onChange }: Props) {
             <option value="padrao">Padrão</option>
             <option value="confortavel">Confortável</option>
           </select>
-        </div>
-        <label className="flex items-center justify-between text-sm text-gray-700 dark:text-gray-300">
-          Backup automático
-          <input
-            type="checkbox"
-            checked={dados.backupAutomatico}
-            onChange={(e) => onChange({ ...dados, backupAutomatico: e.target.checked })}
-            className="h-4 w-4 accent-blue-600"
-          />
         </label>
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          Versão do sistema: {dados.versaoSistema}
-        </p>
       </div>
-    </div>
+      <ConfiguracaoToggle
+        title="Backup automático"
+        description="Manter cópias de segurança conforme a rotina do sistema."
+        checked={dados.backupAutomatico}
+        onChange={(backupAutomatico) => onChange({ ...dados, backupAutomatico })}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-4 py-3 dark:bg-slate-950">
+        <span className="text-sm font-medium text-slate-600 dark:text-slate-400">
+          Versão instalada
+        </span>
+        <span className="rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-800 dark:border-cyan-900 dark:bg-cyan-950/50 dark:text-cyan-200">
+          v{dados.versaoSistema}
+        </span>
+      </div>
+    </ConfiguracaoSection>
   );
 }

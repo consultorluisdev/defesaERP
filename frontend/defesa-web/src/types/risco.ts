@@ -1,26 +1,51 @@
-export type RiscoTipo =
-  | 'Enchente'
-  | 'Deslizamento'
-  | 'Desabamento'
-  | 'Incendio'
-  | 'Vendaval'
-  | 'Outro';
-export type RiscoNivel = 'Baixo' | 'Moderado' | 'Alto' | 'Critico';
-export type RiscoStatus = 'Monitorando' | 'Ativo' | 'Resolvido';
-
 export interface Risco {
-  id: string;
+  id: number;
   titulo: string;
-  tipo: RiscoTipo;
-  nivel: RiscoNivel;
-  status: RiscoStatus;
+  tipo: string;
+  nivel: string;
+  status: string;
   cidade: string;
   bairro: string;
-  latitude: number;
-  longitude: number;
-  dataOcorrencia: string;
-  descricao: string;
-  responsavel: string;
+  endereco: string;
+  latitude?: string | null;
+  longitude?: string | null;
+  descricao?: string | null;
+  responsavel?: string | null;
+  observacoes?: string | null;
+  dataIdentificacao: string;
+  createdAt: string;
+  updatedAt?: string | null;
 }
 
-export type RiscoFormData = Omit<Risco, 'id'>;
+export interface CreateRiscoDto {
+  titulo: string;
+  tipo: string;
+  nivel: string;
+  cidade: string;
+  bairro: string;
+  endereco: string;
+  latitude?: string;
+  longitude?: string;
+  descricao?: string;
+  responsavel?: string;
+  observacoes?: string;
+  dataIdentificacao: string;
+}
+
+export interface UpdateRiscoDto extends Partial<CreateRiscoDto> {
+  status?: string;
+}
+
+export const TiposRisco = [
+  "Deslizamento",
+  "Alagamento",
+  "Enchente",
+  "Erosão",
+  "Incêndio",
+  "Estrutural",
+  "Outros",
+] as const;
+
+export const NiveisRisco = ["Baixo", "Moderado", "Alto", "Crítico"] as const;
+
+export const StatusRisco = ["Ativo", "Monitorado", "Resolvido"] as const;

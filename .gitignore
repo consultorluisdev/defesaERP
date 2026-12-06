@@ -33,4 +33,5 @@ dist/
 
 # Banco de dev local
 backend/DefesaCivil.Api/defesa-dev.db
+backend/DefesaCivil.Api/App_Data/documentos/
 *.db

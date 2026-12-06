@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Alerta, AlertaFiltros } from "../types/alerta";
 import { alertaService } from "../services/alertaService";
 import { AlertaFilters } from "../components/Alertas/AlertaFilters";
@@ -6,6 +6,7 @@ import { AlertaList } from "../components/Alertas/AlertaList";
 import { AlertaDetails } from "../components/Alertas/AlertaDetails";
 import { AlertaForm } from "../components/Alertas/AlertaForm";
 import { Plus, Bell } from "lucide-react";
+import { OperationalPageHeader } from "../components/Shared/OperationalPageHeader";
 
 export function AlertasPage() {
   const [alertas, setAlertas] = useState<Alerta[]>([]);
@@ -16,7 +17,7 @@ export function AlertasPage() {
   const [selecionada, setSelecionada] = useState<Alerta | null>(null);
   const [editando, setEditando] = useState<Alerta | null>(null);
 
-  const carregar = async () => {
+  const carregar = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -27,11 +28,11 @@ export function AlertasPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    carregar();
-  }, []);
+    void carregar();
+  }, [carregar]);
 
   const filtradas = alertas.filter((a) => {
     const matchStatus = !filtros.status || filtros.status === "Todos" || a.status === filtros.status;
@@ -57,28 +58,28 @@ export function AlertasPage() {
   };
 
   return (
-    <div className="min-h-screen p-8 text-zinc-900 dark:text-gray-100">
-      <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <Bell size={22} className="text-amber-400" />
-            <h1 className="text-xl font-bold text-zinc-900 dark:text-gray-100">Alertas</h1>
-          </div>
-          <p className="text-xs text-gray-500 mt-1">
-            Monitoramento de alertas de Defesa Civil
-          </p>
-        </div>
-        <button
-          onClick={() => {
-            setEditando(null);
-            setShowForm(true);
-          }}
-          className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-        >
-          <Plus size={16} />
-          Novo Alerta
-        </button>
-      </div>
+    <div className="space-y-6 p-4 sm:p-6">
+      <OperationalPageHeader
+        eyebrow="Monitoramento operacional"
+        title="Alertas"
+        description="Acompanhe os avisos ativos e consulte os registros da Defesa Civil."
+        icon={<Bell size={15} />}
+        loading={loading}
+        onRefresh={() => void carregar()}
+        action={
+          <button
+            type="button"
+            onClick={() => {
+              setEditando(null);
+              setShowForm(true);
+            }}
+            className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-cyan-400/15 px-4 py-2.5 text-sm font-semibold text-cyan-100 transition hover:bg-cyan-400/25"
+          >
+            <Plus size={16} />
+            Novo alerta
+          </button>
+        }
+      />
 
       <AlertaFilters filtros={filtros} onChange={setFiltros} />
 

@@ -22,10 +22,14 @@ namespace DefesaCivil.Api.Tests.Infrastructure;
 public sealed class SolicitacoesApiFactory : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
+    private readonly string _documentStoragePath = Path.Combine(
+        Path.GetTempPath(),
+        $"defesa-documents-tests-{Guid.NewGuid():N}");
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
+        builder.UseSetting("DocumentStorage:RootPath", _documentStoragePath);
 
         _connection.Open();
 
@@ -55,7 +59,11 @@ public sealed class SolicitacoesApiFactory : WebApplicationFactory<Program>
         base.Dispose(disposing);
 
         if (disposing)
+        {
             _connection.Dispose();
+            if (Directory.Exists(_documentStoragePath))
+                Directory.Delete(_documentStoragePath, recursive: true);
+        }
     }
 }
 

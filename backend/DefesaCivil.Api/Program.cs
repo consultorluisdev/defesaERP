@@ -34,6 +34,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 });
 
 builder.Services.AddScoped<TokenService>();
+builder.Services.AddScoped<DocumentoService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<OcorrenciaService>();
 builder.Services.AddScoped<AlertaService>();
@@ -42,6 +43,7 @@ builder.Services.AddScoped<SolicitacaoService>();
 builder.Services.AddScoped<VistoriaService>();
 builder.Services.AddScoped<ViaturaService>();
 builder.Services.AddScoped<AbrigoService>();
+builder.Services.AddScoped<RiscoService>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();

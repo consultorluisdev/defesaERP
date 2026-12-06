@@ -33,6 +33,22 @@ export interface Ocorrencia {
     updatedAt: string;
 }
 
+export interface OcorrenciaCampoHistorico {
+    antes: string | null;
+    depois: string | null;
+}
+
+export interface OcorrenciaHistorico {
+    id: number;
+    ocorrenciaId: number;
+    numeroProtocolo: string;
+    acao: "Criada" | "Atualizada" | "Excluída";
+    usuarioId: string | null;
+    usuario: string;
+    dataHoraUtc: string;
+    alteracoes: Record<string, OcorrenciaCampoHistorico>;
+}
+
 export interface CriarOcorrenciaDto {
     tipoOcorrencia: TipoOcorrencia;
     descricao: string;

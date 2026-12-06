@@ -33,8 +33,11 @@ public class AppDbContext : DbContext
 
     public DbSet<User> Users { get; set; }
     public DbSet<Ocorrencias> Ocorrencias { get; set; }
+    public DbSet<OcorrenciaHistorico> OcorrenciasHistorico { get; set; }
+    public DbSet<Documento> Documentos { get; set; }
     public DbSet<Vistoria> Vistorias { get; set; }
     public DbSet<Viatura> Viaturas { get; set; }
+    public DbSet<Risco> Riscos { get; set; }
     public DbSet<Alerta> Alertas { get; set; }
     public DbSet<Equipe> Equipes { get; set; }
     public DbSet<Abrigo> Abrigos { get; set; }
@@ -57,6 +60,20 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<Ocorrencias>()
         .HasIndex(o => o.Prioridade);
+
+        modelBuilder.Entity<OcorrenciaHistorico>()
+            .HasIndex(h => new { h.OcorrenciaId, h.DataHoraUtc });
+
+        modelBuilder.Entity<Documento>()
+            .HasIndex(documento => documento.CriadoEmUtc);
+
+        modelBuilder.Entity<Documento>()
+            .HasIndex(documento => new { documento.GrupoId, documento.Versao })
+            .IsUnique();
+
+        modelBuilder.Entity<Documento>()
+            .Property(documento => documento.Versao)
+            .HasDefaultValue(1);
 
         // Configuraçoes de Alerta
         modelBuilder.Entity<Alerta>()

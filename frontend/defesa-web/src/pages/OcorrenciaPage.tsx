@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
-import { Ocorrencia, OcorrenciaFiltros, StatusOcorrencia } from "../types/ocorrencia";
+import { useCallback, useEffect, useState } from "react";
+import type { Ocorrencia, OcorrenciaFiltros, StatusOcorrencia } from "../types/ocorrencia";
 import { ocorrenciaService } from "../services/ocorrenciaService";
 import { OcorrenciaFilters } from "../components/Ocorrencias/OcorrenciaFilters";
 import { OcorrenciaList } from "../components/Ocorrencias/OcorrenciaList";
 import { OcorrenciaForm } from "../components/Ocorrencias/OcorrenciaForm";
 import { OcorrenciaDetails } from "../components/Ocorrencias/OcorrenciaDetails";
 import { Plus, AlertTriangle } from "lucide-react";
+import { OperationalPageHeader } from "../components/Shared/OperationalPageHeader";
 
 export function OcorrenciaPage() {
     const [ocorrencias, setOcorrencias] = useState<Ocorrencia[]>([]);
@@ -15,7 +16,7 @@ export function OcorrenciaPage() {
     const [showForm, setShowForm] = useState(false);
     const [selecionada, setSelecionada] = useState<Ocorrencia | null>(null);
 
-    const carregar = async () => {
+    const carregar = useCallback(async () => {
         setLoading(true);
         setError(null);
         try {
@@ -26,11 +27,11 @@ export function OcorrenciaPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
-        carregar();
-    }, []);
+        void carregar();
+    }, [carregar]);
 
     const filtradas = ocorrencias.filter((o) => {
         const matchStatus = !filtros.status || filtros.status === "Todas" || o.status === filtros.status;
@@ -62,25 +63,25 @@ export function OcorrenciaPage() {
     };
 
     return (
-        <div className="min-h-screen p-8 text-zinc-900 dark:text-gray-100">
-            <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-                <div>
-                    <div className="flex items-center gap-2">
-                        <AlertTriangle size={22} className="text-orange-400" />
-                        <h1 className="text-xl font-bold text-zinc-900 dark:text-gray-100">Ocorrências</h1>
-                    </div>
-                    <p className="text-xs text-gray-500 mt-1">
-                        Registro e acompanhamento de ocorrências de Defesa Civil
-                    </p>
-                </div>
-                <button
-                    onClick={() => setShowForm(true)}
-                    className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-                >
-                    <Plus size={16} />
-                    Nova Ocorrência
-                </button>
-            </div>
+        <div className="space-y-6 p-4 sm:p-6">
+            <OperationalPageHeader
+                eyebrow="Atendimento emergencial"
+                title="Ocorrências"
+                description="Registre chamados e acompanhe o andamento das situações reportadas."
+                icon={<AlertTriangle size={15} />}
+                loading={loading}
+                onRefresh={() => void carregar()}
+                action={
+                    <button
+                        type="button"
+                        onClick={() => setShowForm(true)}
+                        className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-cyan-400/15 px-4 py-2.5 text-sm font-semibold text-cyan-100 transition hover:bg-cyan-400/25"
+                    >
+                        <Plus size={16} />
+                        Nova ocorrência
+                    </button>
+                }
+            />
 
             <OcorrenciaFilters filtros={filtros} onChange={setFiltros} />
 

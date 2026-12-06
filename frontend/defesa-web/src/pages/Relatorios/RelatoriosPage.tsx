@@ -1,9 +1,11 @@
-import { Plus } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { CircleCheck, FileText, LoaderCircle, Plus, TriangleAlert } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { StatCard } from '../../components/Dashboard/StatCard';
 import { RelatorioDetails } from '../../components/Relatorios/RelatorioDetails';
 import { RelatorioFilters } from '../../components/Relatorios/RelatorioFilters';
 import { RelatorioForm } from '../../components/Relatorios/RelatorioForm';
 import { RelatorioList } from '../../components/Relatorios/RelatorioList';
+import { OperationalPageHeader } from '../../components/Shared/OperationalPageHeader';
 import { relatorioService } from '../../services/relatorioService';
 import type {
   Relatorio,
@@ -34,11 +36,25 @@ export function RelatoriosPage() {
   const [formato, setFormato] = useState<RelatorioFormato | ''>('');
   const [detalhe, setDetalhe] = useState<Relatorio | null>(null);
   const [mostrarForm, setMostrarForm] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const carregar = () => relatorioService.listar().then(setRelatorios);
+  const carregar = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setRelatorios(await relatorioService.listar());
+    } catch (err) {
+      console.error('Erro ao carregar relatórios.', err);
+      setError('Não foi possível carregar os relatórios.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     void carregar();
-  }, []);
+  }, [carregar]);
 
   const filtrados = useMemo(() => {
     const q = busca.toLowerCase();
@@ -51,49 +67,49 @@ export function RelatoriosPage() {
     );
   }, [relatorios, busca, tipo, status, formato]);
 
-  const cards = [
-    { label: 'Total', value: relatorios.length },
-    { label: 'Gerados', value: relatorios.filter((r) => r.status === 'Gerado').length },
-    { label: 'Processando', value: relatorios.filter((r) => r.status === 'Processando').length },
-    { label: 'Falhas', value: relatorios.filter((r) => r.status === 'Falhou').length },
-  ];
-
   const handleCriar = async (dados: RelatorioFormData) => {
-    await relatorioService.criar(dados);
-    setMostrarForm(false);
-    void carregar();
-    setTimeout(() => {
+    try {
+      await relatorioService.criar(dados);
+      setMostrarForm(false);
       void carregar();
-    }, 3500);
+      setTimeout(() => void carregar(), 3500);
+    } catch (err) {
+      console.error('Erro ao criar relatório.', err);
+      setError('Não foi possível criar o relatório.');
+    }
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Relatórios</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Gere e baixe relatórios operacionais.
-          </p>
+    <div className="space-y-6 p-4 sm:p-6">
+      <OperationalPageHeader
+        eyebrow="Documentação operacional"
+        title="Relatórios"
+        description="Gere, acompanhe e baixe relatórios das operações."
+        icon={<FileText size={15} />}
+        loading={loading}
+        onRefresh={() => void carregar()}
+        action={
+          <button
+            type="button"
+            onClick={() => setMostrarForm(true)}
+            className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-cyan-400/15 px-4 py-2.5 text-sm font-semibold text-cyan-100 transition hover:bg-cyan-400/25"
+          >
+            <Plus size={16} /> Novo relatório
+          </button>
+        }
+      />
+
+      {error && (
+        <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/20 dark:text-rose-300">
+          {error}
         </div>
-        <button
-          onClick={() => setMostrarForm(true)}
-          className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
-        >
-          <Plus size={16} /> Novo Relatório
-        </button>
-      </div>
+      )}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {cards.map((c) => (
-          <div
-            key={c.label}
-            className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-900"
-          >
-            <p className="text-sm text-gray-500 dark:text-gray-400">{c.label}</p>
-            <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-gray-100">{c.value}</p>
-          </div>
-        ))}
+        <StatCard title="Total" value={relatorios.length} icon={<FileText size={20} />} color="blue" />
+        <StatCard title="Gerados" value={relatorios.filter((report) => report.status === 'Gerado').length} icon={<CircleCheck size={20} />} color="green" />
+        <StatCard title="Processando" value={relatorios.filter((report) => report.status === 'Processando').length} icon={<LoaderCircle size={20} />} color="yellow" />
+        <StatCard title="Falhas" value={relatorios.filter((report) => report.status === 'Falhou').length} icon={<TriangleAlert size={20} />} color="red" />
       </div>
 
       <RelatorioFilters
@@ -106,7 +122,15 @@ export function RelatoriosPage() {
         onStatus={setStatus}
         onFormato={setFormato}
       />
-      <RelatorioList relatorios={filtrados} onDetails={setDetalhe} onBaixar={baixarCsv} />
+      {loading ? (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 3 }, (_, index) => (
+            <div key={index} className="h-48 animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800" />
+          ))}
+        </div>
+      ) : (
+        <RelatorioList relatorios={filtrados} onDetails={setDetalhe} onBaixar={baixarCsv} />
+      )}
 
       {detalhe && <RelatorioDetails relatorio={detalhe} onClose={() => setDetalhe(null)} />}
       {mostrarForm && (

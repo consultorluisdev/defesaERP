@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Linq;
 using System.Threading.Tasks;
 using DefesaCivil.Api.DTOs.Login;
 using DefesaCivil.Api.Tests.Infrastructure;
@@ -14,6 +15,21 @@ namespace DefesaCivil.Api.Tests
         public AuthEndpointsTests(SolicitacoesApiFactory factory)
         {
             _client = factory.CreateClient();
+        }
+
+        [Fact]
+        public async Task Login_ViteDevelopmentOrigin_AllowsCorsPreflight()
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Options, "/api/Auth/login");
+            request.Headers.Add("Origin", "http://localhost:5173");
+            request.Headers.Add("Access-Control-Request-Method", "POST");
+
+            var response = await _client.SendAsync(request);
+
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+            Assert.Equal(
+                "http://localhost:5173",
+                response.Headers.GetValues("Access-Control-Allow-Origin").Single());
         }
 
         [Fact]

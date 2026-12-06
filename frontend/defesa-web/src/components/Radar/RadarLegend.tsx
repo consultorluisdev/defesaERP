@@ -1,9 +1,9 @@
 const legendItems = [
-    { label: "Alerta", className: "bg-red-500" },
+    { label: "Alerta", className: "bg-rose-600" },
     { label: "Ocorrência", className: "bg-orange-500" },
-    { label: "Risco", className: "bg-yellow-500" },
-    { label: "Monitoramento", className: "bg-blue-500" },
-    { label: "Outro", className: "bg-gray-500" },
+    { label: "Risco", className: "bg-amber-500" },
+    { label: "Monitoramento", className: "bg-cyan-600" },
+    { label: "Outro", className: "bg-slate-500" },
 ];
 
 export default function RadarLegend() {

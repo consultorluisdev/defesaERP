@@ -1,6 +1,7 @@
 import api, { ensureApiList } from "./api";
 import {
   Ocorrencia,
+  OcorrenciaHistorico,
   CriarOcorrenciaDto,
   AtualizarOcorrenciaDto,
 } from "../types/ocorrencia";
@@ -18,6 +19,11 @@ export const ocorrenciaService = {
     } catch {
       return null;
     }
+  },
+
+  async historico(id: number): Promise<OcorrenciaHistorico[]> {
+    const { data } = await api.get<OcorrenciaHistorico[]>(`/Ocorrencias/${id}/historico`);
+    return data;
   },
 
   async criar(dto: CriarOcorrenciaDto): Promise<Ocorrencia> {

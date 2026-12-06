@@ -49,8 +49,15 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
                 try {
                     setUser(JSON.parse(userData));
                 } catch {
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('refreshToken');
                     localStorage.removeItem('user');
+                    delete api.defaults.headers.common['Authorization'];
                 }
+            } else {
+                localStorage.removeItem('token');
+                localStorage.removeItem('refreshToken');
+                localStorage.removeItem('user');
             }
             setLoading(false);
         };
@@ -65,13 +72,15 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
                 passwordHash: password,
             });
 
-            const { token } = response.data;
+            const { token, refreshToken } = response.data;
+            const userData = { id: email, email, name: email };
 
             localStorage.setItem('token', token);
-            localStorage.setItem('user', JSON.stringify({ id: email, email, name: email }));
+            localStorage.setItem('refreshToken', refreshToken);
+            localStorage.setItem('user', JSON.stringify(userData));
             api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
 
-            setUser({ id: email, email, name: email });
+            setUser(userData);
             return { success: true };
         } catch (error: unknown) {
             const message = isAxiosError<{ message?: string }>(error)
@@ -101,6 +110,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
     const logout = () => {
         localStorage.removeItem('token');
+        localStorage.removeItem('refreshToken');
         localStorage.removeItem('user');
         delete api.defaults.headers.common['Authorization'];
         setUser(null);

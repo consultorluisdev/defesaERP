@@ -1,346 +1,384 @@
-import React, { useEffect, useState } from 'react';
-import api, { ensureApiList } from '../services/api';
+import { useCallback, useEffect, useState } from "react";
 import {
-  AlertTriangle,
-  MapPin,
-  CloudRain,
-  Wind,
-  Droplets,
-  Users,
-  Home,
   Activity,
-  Truck,
-  Bell,
-  Clock,
-  ChevronRight
-} from 'lucide-react';
+  AlertTriangle,
+  ArrowUpRight,
+  Building2,
+  Clock3,
+  MapPin,
+  RefreshCw,
+  ShieldAlert,
+  Siren,
+  UsersRound,
+} from "lucide-react";
+import { Link } from "react-router-dom";
+import { AlertList } from "../components/Dashboard/AlertList";
+import { RiskRadar } from "../components/Dashboard/RiskRadar";
+import { StatCard } from "../components/Dashboard/StatCard";
+import { dashboardService, type DashboardResponse } from "../services/dashboardService";
+import { riscoService } from "../services/riscoService";
+import type { Risco } from "../types/risco";
 
-interface CidadeMonitoramento {
-  cidade: string;
-  risco: string;
-}
+const priorityClasses: Record<string, string> = {
+  baixa: "bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-400/10 dark:text-sky-300 dark:ring-sky-400/20",
+  media: "bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-400/10 dark:text-amber-300 dark:ring-amber-400/20",
+  alta: "bg-orange-50 text-orange-700 ring-orange-200 dark:bg-orange-400/10 dark:text-orange-300 dark:ring-orange-400/20",
+  critica: "bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-400/10 dark:text-rose-300 dark:ring-rose-400/20",
+};
 
-interface DashboardData {
-  alertasAtivos: number;
-  ocorrenciaAbertas: number;
-  abrigosDisponiveis: number;
-  riscoGeral: string;
-  equipesEmCampo: string;
-  temperatura: number;
-  umidade: number;
-  velocidadeVento: number;
-  indiceRisco: number;
-  cidades: { nome: string; clima: string; temperatura: string; risco: string }[];
-  ultimosAlertas: { id: number; alerta: string; tempo: string; cidade: string; nivel: string; dataHora: string }[];
-  equipes: { id: number; nome: string; status: string; local: string; icone: string }[];
-}
+const normalize = (value: string) =>
+  value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 
-const Dashboard: React.FC = () => {
-  const [cidades, setCidades] = useState<CidadeMonitoramento[]>([]);
-  const [dashboard, setDashboard] = useState<DashboardData | null>(null);
+export const Dashboard = () => {
+  const [resumo, setResumo] = useState<DashboardResponse | null>(null);
+  const [riscos, setRiscos] = useState<Risco[]>([]);
   const [loading, setLoading] = useState(true);
-  const [monitoramentoError, setMonitoramentoError] = useState<string | null>(null);
-  const [dashboardError, setDashboardError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [radarError, setRadarError] = useState<string | null>(null);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
-  useEffect(() => {
-    api.get('/Monitoramento')
-      .then(res => setCidades(ensureApiList<CidadeMonitoramento>(res.data, "monitoramento")))
-      .catch((error: unknown) => {
-        console.error("Erro ao carregar monitoramento.", error);
-        setCidades([]);
-        setMonitoramentoError("Não foi possível carregar o monitoramento.");
-      });
+  const carregarDados = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    setRadarError(null);
+
+    const [dashboardResult, risksResult] = await Promise.allSettled([
+      dashboardService.getResumo(),
+      riscoService.getAtivos(),
+    ]);
+
+    if (dashboardResult.status === "fulfilled") {
+      setResumo(dashboardResult.value);
+      setLastUpdated(new Date());
+    } else {
+      console.error("Erro ao carregar dashboard.", dashboardResult.reason);
+      setError("Não foi possível atualizar o resumo operacional.");
+    }
+
+    if (risksResult.status === "fulfilled") {
+      setRiscos(risksResult.value);
+    } else {
+      console.error("Erro ao carregar riscos do radar.", risksResult.reason);
+      setRadarError("Não foi possível carregar os riscos ativos do radar.");
+    }
+
+    setLoading(false);
   }, []);
 
   useEffect(() => {
-    api.get('/Dashboard')
-      .then(res => {
-        const data: unknown = res.data;
-        if (!data || typeof data !== "object" || Array.isArray(data)) {
-          throw new TypeError("Resposta inválida ao carregar o dashboard.");
-        }
+    void carregarDados();
+  }, [carregarDados]);
 
-        const dashboardData = data as DashboardData;
-        if (!Array.isArray(dashboardData.equipes) || !Array.isArray(dashboardData.ultimosAlertas)) {
-          throw new TypeError("Resposta inválida ao carregar o dashboard.");
-        }
-        setDashboard(dashboardData);
-      })
-      .catch((error: unknown) => {
-        console.error("Erro ao carregar dashboard.", error);
-        setDashboard(null);
-        setDashboardError("Não foi possível carregar os dados do dashboard.");
-      })
-      .finally(() => setLoading(false));
-  }, []);
-
-  const nivelMap: Record<string, string> = {
-    "Critico": "Crítico",
-    "Alto": "Alto",
-    "Moderado": "Moderado",
-    "Baixo": "Baixo",
-    "Risco FORTE": "Crítico",
-    "Risco MÉDIO": "Moderado",
-    "Risco Normal": "Baixo",
-  };
-
-  const getRiskBadge = (level: string) => {
-    const styles: Record<string, string> = {
-      "Crítico": "border-red-200 bg-red-50 text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300",
-      "Critico": "border-red-200 bg-red-50 text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300",
-      "Alto": "border-orange-200 bg-orange-50 text-orange-800 dark:border-orange-500/20 dark:bg-orange-500/10 dark:text-orange-200",
-      "Moderado": "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200",
-      "Baixo": "border-green-200 bg-green-50 text-green-800 dark:border-green-500/20 dark:bg-green-500/10 dark:text-green-200",
-    };
-    const style = styles[level] ?? "border-gray-200 bg-gray-50 text-gray-700 dark:border-gray-600 dark:bg-gray-700/40 dark:text-gray-200";
+  if (loading && !resumo) {
     return (
-      <span className={`inline-flex rounded-full border px-2 py-1 text-xs font-semibold ${style}`}>
-        {level}
-      </span>
-    );
-  };
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div className="space-y-6 p-4 sm:p-6">
+        <div className="h-48 animate-pulse rounded-3xl bg-slate-200 dark:bg-slate-800" />
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 6 }, (_, index) => (
+            <div
+              key={index}
+              className="h-32 animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800"
+            />
+          ))}
+        </div>
       </div>
     );
   }
 
-  const d = dashboard;
-  const dataUnavailable = Boolean(dashboardError || monitoramentoError);
+  if (error && !resumo) {
+    return (
+      <div className="m-4 rounded-2xl border border-rose-200 bg-rose-50 p-6 dark:border-rose-900/50 dark:bg-rose-950/20">
+        <p role="alert" className="font-medium text-rose-700 dark:text-rose-300">
+          {error}
+        </p>
+        <button
+          type="button"
+          onClick={() => void carregarDados()}
+          disabled={loading}
+          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:opacity-60 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+        >
+          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+          Tentar novamente
+        </button>
+      </div>
+    );
+  }
+
+  if (!resumo) return <div className="p-6">Sem dados disponíveis.</div>;
+
+  const updatedAt = lastUpdated?.toLocaleTimeString("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
   return (
-    <div className="space-y-6 text-zinc-900 dark:text-gray-100">
-      {dashboardError && (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
-          {dashboardError}
-        </p>
+    <div className="space-y-6 p-4 sm:p-6">
+      <section className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 px-6 py-7 text-white shadow-xl shadow-slate-950/10 sm:px-8 sm:py-9">
+        <div
+          aria-hidden="true"
+          className="absolute -right-20 -top-32 -z-10 h-96 w-96 rounded-full border border-cyan-300/10"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute -right-4 -top-16 -z-10 h-64 w-64 rounded-full border border-cyan-300/10"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-20 opacity-[0.12]"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(148,163,184,.24) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.24) 1px, transparent 1px)",
+            backgroundSize: "36px 36px",
+          }}
+        />
+
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">
+              <Activity size={14} />
+              Centro de operações
+            </div>
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+              Painel de comando
+            </h1>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">
+              Ocorrências, alertas, equipes e riscos em uma visão operacional única.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-3 sm:items-end">
+            <div
+              className={`inline-flex items-center gap-2 self-start rounded-full border px-3 py-1.5 text-xs font-medium sm:self-end ${
+                error
+                  ? "border-amber-300/20 bg-amber-300/10 text-amber-200"
+                  : "border-emerald-300/20 bg-emerald-300/10 text-emerald-200"
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  error ? "bg-amber-300" : "bg-emerald-300"
+                }`}
+              />
+              {error ? "Exibindo últimos dados" : "Resumo conectado"}
+            </div>
+            <div className="flex items-center gap-3">
+              {updatedAt && (
+                <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
+                  <Clock3 size={14} />
+                  Consulta às {updatedAt}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => void carregarDados()}
+                disabled={loading}
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 shadow-sm transition hover:bg-cyan-50 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
+                {loading ? "Atualizando" : "Atualizar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {error && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-200"
+        >
+          {error} Os últimos dados carregados continuam sendo exibidos.
+        </div>
       )}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-bold text-zinc-900 dark:text-gray-100">Dashboard</h1>
-        <p className="text-sm text-zinc-600 dark:text-gray-400">
-          Monitoramento em tempo real dos alertas da defesa civil
-        </p>
-        <div className="flex items-center gap-2">
-          <div className={`flex items-center gap-2 rounded-lg border px-4 py-1.5 ${
-            dataUnavailable
-              ? "border-red-200 bg-red-50 dark:border-red-500/25 dark:bg-red-500/10"
-              : "border-green-200 bg-green-50 dark:border-green-500/25 dark:bg-green-500/10"
-          }`}>
-            <div className={`h-2 w-2 animate-pulse rounded-full ${dataUnavailable ? "bg-red-500" : "bg-green-500"}`}></div>
-            <span className={`text-xs font-medium ${
-              dataUnavailable ? "text-red-800 dark:text-red-300" : "text-green-800 dark:text-green-300"
-            }`}>
-              {dataUnavailable ? "Dados indisponíveis" : "Sistema Online"}
-            </span>
+
+      <section aria-label="Indicadores operacionais" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <StatCard
+          title="Ocorrências abertas"
+          value={resumo.ocorrenciaAbertas}
+          subtitle="Demandas que precisam de atenção"
+          icon={<Siren size={20} />}
+          color="red"
+        />
+        <StatCard
+          title="Alertas ativos"
+          value={resumo.alertasAtivos}
+          subtitle="Alertas registrados no sistema"
+          icon={<AlertTriangle size={20} />}
+          color="orange"
+        />
+        <StatCard
+          title="Equipes em campo"
+          value={resumo.equipes.length}
+          subtitle="Equipes informadas pela operação"
+          icon={<UsersRound size={20} />}
+          color="green"
+        />
+        <StatCard
+          title="Abrigos disponíveis"
+          value={resumo.abrigosDisponiveis}
+          subtitle="Disponibilidade reportada pela API"
+          icon={<Building2 size={20} />}
+          color="blue"
+        />
+        <StatCard
+          title="Riscos ativos"
+          value={riscos.length}
+          subtitle="Pontos ativos monitorados"
+          icon={<MapPin size={20} />}
+          color="purple"
+        />
+        <StatCard
+          title="Risco geral"
+          value={resumo.riscoGeral}
+          subtitle={`Índice informado: ${resumo.indiceRisco}`}
+          icon={<ShieldAlert size={20} />}
+          color="yellow"
+        />
+      </section>
+
+      <section className="grid gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,0.8fr)]">
+        <RiskRadar risks={riscos} loading={loading} error={radarError} />
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                Acompanhar agora
+              </p>
+              <h2 className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+                Últimos alertas
+              </h2>
+            </div>
+            <Link
+              to="/alertas"
+              aria-label="Ver todos os alertas"
+              className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-white"
+            >
+              <ArrowUpRight size={18} />
+            </Link>
+          </div>
+          <div className="mt-4">
+            <AlertList alertas={resumo.ultimosAlertas} />
           </div>
         </div>
-      </div>
+      </section>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-          <div className="flex items-center justify-between mb-3">
-            <div className="p-2 bg-red-100 dark:bg-red-500/10 rounded-lg">
-              <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400" />
+      <section className="grid gap-6 xl:grid-cols-2">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                Atendimento
+              </p>
+              <h2 className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+                Ocorrências recentes
+              </h2>
             </div>
-            <span className="text-2xl font-bold text-gray-900 dark:text-white">{d?.alertasAtivos ?? 0}</span>
-          </div>
-          <h3 className="text-sm font-medium text-gray-600 dark:text-gray-400">Alertas Ativos</h3>
-          <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">+2 nas últimas 24h</p>
-        </div>
-
-        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-          <div className="flex items-center justify-between mb-3">
-            <div className="p-2 bg-red-100 dark:bg-red-500/10 rounded-lg">
-              <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400" />
-            </div>
-            <span className="text-2xl font-bold text-gray-900 dark:text-white">{d?.ocorrenciaAbertas ?? 0}</span>
-          </div>
-          <h3 className="text-sm font-medium text-gray-600 dark:text-gray-400">Ocorrências abertas</h3>
-          <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">5 aguardando atendimento</p>
-        </div>
-
-        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-          <div className="flex items-center justify-between mb-3">
-            <div className="p-2 bg-blue-100 dark:bg-blue-500/10 rounded-lg">
-              <CloudRain className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-            </div>
-            <span className="text-2xl font-bold text-gray-900 dark:text-white">
-              {d ? `${d.temperatura}°C` : '--'}
-            </span>
-          </div>
-          <h3 className="text-sm font-medium text-gray-600 dark:text-gray-400">Clima Atual</h3>
-          <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">Temperatura atual</p>
-          <div className="flex items-center justify-end gap-3 mt-2 text-gray-500">
-            <span className="flex items-center gap-1"><Activity className="w-4 h-4" /> {d?.temperatura ?? '--'}°C</span>
-            <span className="flex items-center gap-1"><Droplets className="w-4 h-4" /> {d?.umidade ?? '--'}%</span>
-            <span className="flex items-center gap-1"><Wind className="w-4 h-4" /> {d?.velocidadeVento ?? '--'} km/h</span>
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-          <div className="flex items-center justify-between mb-3">
-            <div className="p-2 bg-red-100 dark:bg-red-500/10 rounded-lg">
-              <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400" />
-            </div>
-            <span className="text-2xl font-bold text-gray-900 dark:text-white">{d?.riscoGeral ?? '--'}</span>
-          </div>
-          <h3 className="text-sm font-medium text-gray-600 dark:text-gray-400">Risco Geral</h3>
-          <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">Índice: {d?.indiceRisco ?? '--'}/10</p>
-        </div>
-
-        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-          <div className="flex items-center justify-between mb-3">
-            <div className="p-2 bg-blue-100 dark:bg-blue-500/10 rounded-lg">
-              <Users className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-            </div>
-            <span className="text-2xl font-bold text-gray-900 dark:text-white">{d?.equipes?.length ?? 0}</span>
-          </div>
-          <h3 className="text-sm font-medium text-gray-600 dark:text-gray-400">Equipes em Campo</h3>
-          <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">{d?.equipesEmCampo || 'Nenhuma equipe'}</p>
-        </div>
-
-        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-          <div className="flex items-center justify-between mb-3">
-            <div className="p-2 bg-green-100 dark:bg-green-500/10 rounded-lg">
-              <Home className="w-5 h-5 text-green-600 dark:text-green-400" />
-            </div>
-            <span className="text-2xl font-bold text-gray-900 dark:text-white">{d?.abrigosDisponiveis ?? 0}</span>
-          </div>
-          <h3 className="text-sm font-medium text-gray-600 dark:text-gray-400">Abrigos Disponíveis</h3>
-          <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">Capacidade: 450 pessoas</p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-            <div className="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Activity className="w-5 h-5 text-gray-600 dark:text-gray-300" />
-                <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-200">Monitoramento por cidade</h2>
-              </div>
-              <button className="text-sm text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
-                Detalhes <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50 dark:bg-gray-700/50">
-                  <tr>
-                    <th className="text-left text-xs font-medium text-gray-500 uppercase px-4 py-2">Cidade</th>
-                    <th className="text-left text-xs font-medium text-gray-500 uppercase px-4 py-2">Nível</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                  {monitoramentoError ? (
-                    <tr>
-                      <td colSpan={2} className="px-4 py-6 text-center text-sm text-zinc-600 dark:text-gray-400">
-                        {monitoramentoError}
-                      </td>
-                    </tr>
-                  ) : cidades.map((item, index) => (
-                    <tr key={index} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-                      <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100">{item.cidade}</td>
-                      <td className="px-4 py-3 text-sm">{getRiskBadge(nivelMap[item.risco] || item.risco)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Link
+              to="/ocorrencias"
+              aria-label="Ver todas as ocorrências"
+              className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-white"
+            >
+              <ArrowUpRight size={18} />
+            </Link>
           </div>
 
-          <div className="relative h-80 bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 p-4 flex items-center justify-center overflow-hidden">
-            <div className="text-center">
-              <MapPin className="w-12 h-12 text-gray-400 mb-4 dark:text-gray-600 mx-auto" />
-              <p className="text-gray-500 dark:text-gray-400">Mapa de Ocorrência (em desenvolvimento)</p>
+          {resumo.ocorrenciasRecentes.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+              Nenhuma ocorrência recente para exibir.
             </div>
-            <div className="absolute top-1/4 left-1/3">
-              <div className="w-3 h-3 rounded-full bg-red-500 animate-ping absolute"></div>
-              <div className="w-3 h-3 rounded-full bg-red-500 relative"></div>
-            </div>
-            <div className="absolute bottom-1/3 right-1/3">
-              <div className="w-3 h-3 rounded-full bg-red-500 animate-ping absolute"></div>
-              <div className="w-3 h-3 rounded-full bg-red-500 relative"></div>
-            </div>
-            <div className="absolute top-2/3 right-1/4">
-              <div className="relative">
-                <div className="w-3 h-3 rounded-full bg-yellow-500 animate-ping absolute"></div>
-                <div className="w-3 h-3 rounded-full bg-yellow-500 relative"></div>
-              </div>
-            </div>
-          </div>
-        </div>
+          ) : (
+            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+              {resumo.ocorrenciasRecentes.slice(0, 5).map((ocorrencia) => {
+                const priority = normalize(ocorrencia.prioridade);
 
-        <div className="space-y-6">
-          <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-            <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-              <div className="flex items-center gap-2">
-                <Bell className="w-5 h-5 text-gray-600 dark:text-gray-300" />
-                <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-200">Últimos Alertas</h2>
-              </div>
-            </div>
-            <div className="divide-y divide-gray-200 dark:divide-gray-700">
-              {(d?.ultimosAlertas ?? []).map((alerta) => (
-                <div key={alerta.id} className="p-3 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">{alerta.cidade}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">{alerta.alerta}</p>
+                return (
+                  <li
+                    key={ocorrencia.id}
+                    className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+                  >
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        <Siren size={16} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
+                          {ocorrencia.tipoOcorrencia}
+                        </p>
+                        <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
+                          {ocorrencia.numeroProtocolo} · {ocorrencia.cidade}
+                        </p>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      {getRiskBadge(nivelMap[alerta.nivel] || alerta.nivel)}
-                      <span className="text-xs text-gray-400">{alerta.tempo}</span>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${
+                        priorityClasses[priority] ??
+                        "bg-slate-100 text-slate-600 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700"
+                      }`}
+                    >
+                      {ocorrencia.prioridade}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
+                Resposta em campo
+              </p>
+              <h2 className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+                Equipes mobilizadas
+              </h2>
+            </div>
+            <Link
+              to="/equipes"
+              aria-label="Ver todas as equipes"
+              className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-white"
+            >
+              <ArrowUpRight size={18} />
+            </Link>
+          </div>
+
+          {resumo.equipes.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+              Nenhuma equipe em campo no momento.
+            </div>
+          ) : (
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {resumo.equipes.slice(0, 4).map((equipe) => (
+                <li
+                  key={equipe.id}
+                  className="rounded-xl border border-slate-100 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-slate-800/50"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
+                        {equipe.nome}
+                      </p>
+                      <p className="mt-1 flex items-center gap-1 truncate text-xs text-slate-500 dark:text-slate-400">
+                        <MapPin size={12} />
+                        {equipe.local}
+                      </p>
                     </div>
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-cyan-500 ring-4 ring-cyan-500/10" />
                   </div>
-                </div>
+                  <p className="mt-3 border-t border-slate-200/70 pt-2.5 text-xs font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300">
+                    {equipe.status}
+                  </p>
+                </li>
               ))}
-            </div>
-          </div>
-
-          <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-            <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-              <div className="flex items-center gap-2">
-                <Truck className="w-5 h-5 text-green-600 dark:text-green-400" />
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Equipes em Campo</h2>
-              </div>
-            </div>
-            <div className="divide-y divide-gray-200 dark:divide-gray-700">
-              {(d?.equipes ?? []).map((equipe) => (
-                <div key={equipe.id} className="p-4 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors">
-                  <div className="flex items-center gap-3">
-                    <div className="text-2xl">{equipe.icone}</div>
-                    <div className="flex-1">
-                      <p className="font-semibold text-gray-900 dark:text-white">{equipe.nome}</p>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">{equipe.local}</p>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                      <span className="text-xs text-green-600 dark:text-green-400">ativo</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="p-4 bg-gray-50 dark:bg-gray-700/50 border-t border-gray-200 dark:border-gray-700">
-              <button className="w-full text-center text-sm text-blue-600 dark:text-blue-400 hover:underline">
-                Ver todas as equipes â†’
-              </button>
-            </div>
-          </div>
-
-          <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-            <div className="p-4">
-              <div className="flex items-center gap-2 mb-4">
-                <Clock className="w-5 h-5 text-gray-600" />
-                <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-200">Logística e Suprimentos</h2>
-              </div>
-            </div>
-          </div>
+            </ul>
+          )}
         </div>
-      </div>
+      </section>
     </div>
   );
 };

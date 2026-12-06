@@ -44,7 +44,7 @@ const sections: Record<string, { title: string; order: number }> = {
 const menuItems: MenuItem[] = [
     { Icon: FaHome, label: "Dashboard", path: "/dashboard", section: "monitoramento" },
     { Icon: FaBell, label: "Alertas", path: "/alertas", badge: "7", section: "monitoramento" },
-    { Icon: FaBroadcastTower, label: "Radar", path: "/radar", section: "monitoramento" },
+    { Icon: FaBroadcastTower, label: "Monitoramento", path: "/radar", section: "monitoramento" },
     { Icon: FaExclamationTriangle, label: "Riscos", path: "/riscos", badge: "12", section: "monitoramento" },
     { Icon: FaClipboardList, label: "Ocorrências", path: "/ocorrencias", badge: "3", section: "operacoes" },
     { Icon: FaUsers, label: "Equipes", path: "/equipes", section: "operacoes" },
@@ -52,7 +52,7 @@ const menuItems: MenuItem[] = [
     { Icon: FaTruck, label: "Viaturas", path: "/viaturas", section: "operacoes" },
     { Icon: FaFileAlt, label: "Relatórios", path: "/relatorios", section: "relatorios" },
     { Icon: FaChartBar, label: "Análises", path: "/analises", section: "relatorios" },
-    { Icon: FaRobot, label: "IA Predict", path: "/ia-predict", section: "relatorios" },
+    { Icon: FaRobot, label: "Documentador", path: "/ia-predict", section: "relatorios" },
     { Icon: FaInbox, label: "Solicitações", path: "/solicitacoes", section: "operacoes" },
     { Icon: FaClipboardCheck, label: "Vistorias", path: "/vistorias", section: "operacoes" },
     { Icon: FaUserCog, label: "Perfis", path: "/perfis", section: "sistema" },
@@ -193,4 +193,3 @@ const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false }) => {
 };
 
 export default Sidebar;
-
