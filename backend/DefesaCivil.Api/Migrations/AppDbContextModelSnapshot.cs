@@ -36,6 +36,12 @@ namespace DefesaCivil.Api.Migrations
                     b.Property<bool>("Disponivel")
                         .HasColumnType("boolean");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasColumnType("text");
@@ -183,6 +189,7 @@ namespace DefesaCivil.Api.Migrations
                         .HasColumnName("usuario_id");
 
                     b.Property<int>("Versao")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
                         .HasDefaultValue(1)
                         .HasColumnName("versao");

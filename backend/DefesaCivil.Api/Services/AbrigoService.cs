@@ -35,7 +35,9 @@ namespace DefesaCivil.Api.Services
             {
                 Nome = dto.Nome,
                 Disponivel = dto.Disponivel,
-                Capacidade = dto.Capacidade
+                Capacidade = dto.Capacidade,
+                Latitude = dto.Latitude,
+                Longitude = dto.Longitude
             };
 
             _context.Abrigos.Add(abrigo);
@@ -52,6 +54,11 @@ namespace DefesaCivil.Api.Services
             abrigo.Nome = dto.Nome ?? abrigo.Nome;
             abrigo.Disponivel = dto.Disponivel ?? abrigo.Disponivel;
             abrigo.Capacidade = dto.Capacidade ?? abrigo.Capacidade;
+            if (dto.Latitude.HasValue && dto.Longitude.HasValue)
+            {
+                abrigo.Latitude = dto.Latitude.Value;
+                abrigo.Longitude = dto.Longitude.Value;
+            }
 
             await _context.SaveChangesAsync();
             return ToResponseDto(abrigo);
@@ -84,7 +91,9 @@ namespace DefesaCivil.Api.Services
                 Id = abrigo.Id,
                 Nome = abrigo.Nome,
                 Disponivel = abrigo.Disponivel,
-                Capacidade = abrigo.Capacidade
+                Capacidade = abrigo.Capacidade,
+                Latitude = abrigo.Latitude,
+                Longitude = abrigo.Longitude
             };
         }
     }

@@ -24,6 +24,8 @@ const PAGE_NAMES: Record<string, string> = {
     "/perfis": "Perfis",
     "/configuracoes": "Configurações",
     "/vistorias": "Vistorias",
+    "/site-admin": "Admin do Site",
+    "/app-admin": "Admin do App",
 };
 
 const Topbar: React.FC<TopbarProps> = ({ onOpenMobileNav }) => {

@@ -1,13 +1,60 @@
 import { Camera, ExternalLink, MapPin, Waves } from "lucide-react";
 import RadarHeader from "../../components/Radar/RadarHeader";
 import { WindyRadarPanel } from "../../components/Radar/WindyRadarPanel";
-import CameraVisualPilot from "../../components/Radar/CameraVisualPilot";
 
 const riverCameraUrl = "https://www.brusqueaovivo.com/cameras/sc/brusque/ponte-maluche-rio";
 const riverCameraId = "ponte-maluche-rio";
 const stateMonitoringUrl = "https://monitoramento.defesacivil.sc.gov.br/mapa";
 
 const cameraLinks = [
+    {
+        id: riverCameraId,
+        name: "Ponte Maluche — Rio",
+        url: riverCameraUrl,
+        embedUrl: "https://www.brusqueaovivo.com/embed/a13ae6bd-62ce-4cfb-b605-3cf5d544f3fe",
+    },
+    {
+        id: "beira-rio-takai",
+        name: "Beira Rio — Takai",
+        url: "https://www.brusqueaovivo.com/cameras/sc/brusque/beira-rio-takai",
+        embedUrl: "https://www.brusqueaovivo.com/embed/a13aea2a-a34a-405a-a82c-73b3f162caed",
+    },
+    {
+        id: "beira-rio-santa-rita",
+        name: "Beira Rio — sentido Santa Rita",
+        url: "https://www.brusqueaovivo.com/cameras/sc/brusque/beira-rio-sentido-santa-rita",
+        embedUrl: "https://www.brusqueaovivo.com/embed/a13aebe9-944d-478d-b955-d26ac74bda11",
+    },
+    {
+        id: "beira-rio-centro",
+        name: "Beira Rio — sentido Centro",
+        url: "https://www.brusqueaovivo.com/cameras/sc/brusque/beira-rio-sentido-centro-1",
+        embedUrl: "https://www.brusqueaovivo.com/embed/a13aec41-fa30-43a3-8cf6-5b3e4a147aea",
+    },
+    {
+        id: "ponte-maluche-guarani",
+        name: "Ponte Maluche — Guarani",
+        url: "https://www.brusqueaovivo.com/cameras/sc/brusque/ponte-maluche-guarani",
+        embedUrl: "https://www.brusqueaovivo.com/embed/a13ae74b-319f-44c5-9e85-45cd681a2309",
+    },
+    {
+        id: "ponte-estaiada",
+        name: "Ponte Estaiada",
+        url: "https://www.brusqueaovivo.com/cameras/sc/brusque/ponte-estaiada",
+        embedUrl: "https://www.brusqueaovivo.com/embed/a13ae917-d68d-47b9-bf3f-b2c2c322c9eb",
+    },
+    {
+        id: "ponte-bombeiros",
+        name: "Ponte Bombeiros",
+        url: "https://www.brusqueaovivo.com/cameras/sc/brusque/ponte-bombeiros",
+        embedUrl: "https://www.brusqueaovivo.com/embed/a13ae997-0a30-42fd-9b73-a0e881c07b50",
+    },
+    {
+        id: "ponte-bilu",
+        name: "Ponte Bilu",
+        url: "https://www.brusqueaovivo.com/cameras/sc/brusque/ponte-bilu",
+        embedUrl: "https://www.brusqueaovivo.com/embed/a13aedd0-b699-45f7-8be6-0dd464a4ab57",
+    },
     {
         id: "rotula-schlooser",
         name: "Rótula Schlooser",
@@ -27,18 +74,6 @@ const cameraLinks = [
         embedUrl: "https://www.brusqueaovivo.com/embed/a13ae600-2cbf-4b50-9274-8f5f53c9a98f",
     },
     {
-        id: riverCameraId,
-        name: "Ponte Maluche — Rio",
-        url: riverCameraUrl,
-        embedUrl: "https://www.brusqueaovivo.com/embed/a13ae6bd-62ce-4cfb-b605-3cf5d544f3fe",
-    },
-    {
-        id: "ponte-maluche-guarani",
-        name: "Ponte Maluche — Guarani",
-        url: "https://www.brusqueaovivo.com/cameras/sc/brusque/ponte-maluche-guarani",
-        embedUrl: "https://www.brusqueaovivo.com/embed/a13ae74b-319f-44c5-9e85-45cd681a2309",
-    },
-    {
         id: "primeiro-de-maio-beneficiente",
         name: "Primeiro de Maio — Beneficente",
         url: "https://www.brusqueaovivo.com/cameras/sc/brusque/primeiro-de-maio-beneficiente",
@@ -51,52 +86,16 @@ const cameraLinks = [
         embedUrl: "https://www.brusqueaovivo.com/embed/a13ae885-0783-4c7d-8fff-c7e8aa685ef3",
     },
     {
-        id: "ponte-estaiada",
-        name: "Ponte Estaiada",
-        url: "https://www.brusqueaovivo.com/cameras/sc/brusque/ponte-estaiada",
-        embedUrl: "https://www.brusqueaovivo.com/embed/a13ae917-d68d-47b9-bf3f-b2c2c322c9eb",
-    },
-    {
-        id: "ponte-bombeiros",
-        name: "Ponte Bombeiros",
-        url: "https://www.brusqueaovivo.com/cameras/sc/brusque/ponte-bombeiros",
-        embedUrl: "https://www.brusqueaovivo.com/embed/a13ae997-0a30-42fd-9b73-a0e881c07b50",
-    },
-    {
-        id: "beira-rio-takai",
-        name: "Beira Rio — Takai",
-        url: "https://www.brusqueaovivo.com/cameras/sc/brusque/beira-rio-takai",
-        embedUrl: "https://www.brusqueaovivo.com/embed/a13aea2a-a34a-405a-a82c-73b3f162caed",
-    },
-    {
         id: "parque-das-esculturas",
         name: "Parque das Esculturas",
         url: "https://www.brusqueaovivo.com/cameras/sc/brusque/parque-das-esculturas",
         embedUrl: "https://www.brusqueaovivo.com/embed/a13aeaad-64be-415d-947c-ad1aca0e0bae",
     },
     {
-        id: "beira-rio-santa-rita",
-        name: "Beira Rio — sentido Santa Rita",
-        url: "https://www.brusqueaovivo.com/cameras/sc/brusque/beira-rio-sentido-santa-rita",
-        embedUrl: "https://www.brusqueaovivo.com/embed/a13aebe9-944d-478d-b955-d26ac74bda11",
-    },
-    {
-        id: "beira-rio-centro",
-        name: "Beira Rio — sentido Centro",
-        url: "https://www.brusqueaovivo.com/cameras/sc/brusque/beira-rio-sentido-centro-1",
-        embedUrl: "https://www.brusqueaovivo.com/embed/a13aec41-fa30-43a3-8cf6-5b3e4a147aea",
-    },
-    {
         id: "primeiro-de-maio",
         name: "Primeiro de Maio",
         url: "https://www.brusqueaovivo.com/cameras/sc/brusque/primeiro-de-maio",
         embedUrl: "https://www.brusqueaovivo.com/embed/a13aed11-b167-46d0-9c4e-6467d44e3458",
-    },
-    {
-        id: "ponte-bilu",
-        name: "Ponte Bilu",
-        url: "https://www.brusqueaovivo.com/cameras/sc/brusque/ponte-bilu",
-        embedUrl: "https://www.brusqueaovivo.com/embed/a13aedd0-b699-45f7-8be6-0dd464a4ab57",
     },
 ];
 
@@ -190,7 +189,7 @@ export default function RadarPage() {
                             </span>
                         </div>
                         <div className="p-5">
-                            <div className="grid gap-4 2xl:grid-cols-2">
+                            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                                 {cameraLinks.map((camera) => (
                                     <article
                                         key={camera.id}
@@ -219,7 +218,7 @@ export default function RadarPage() {
                                             referrerPolicy="no-referrer"
                                             allow="autoplay; encrypted-media; picture-in-picture"
                                             allowFullScreen
-                                            className="h-[280px] w-full bg-slate-950 sm:h-[320px]"
+                                            className="aspect-video w-full bg-slate-950"
                                         />
                                     </article>
                                 ))}
@@ -308,7 +307,6 @@ export default function RadarPage() {
                 </div>
             </section>
 
-            <CameraVisualPilot />
         </div>
     );
 }

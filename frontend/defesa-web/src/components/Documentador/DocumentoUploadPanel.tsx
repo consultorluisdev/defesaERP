@@ -35,6 +35,7 @@ export function DocumentoUploadPanel() {
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [loading, setLoading] = useState(true);
   const [enviando, setEnviando] = useState(false);
+  const [enviandoVersaoId, setEnviandoVersaoId] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [carregandoTextoId, setCarregandoTextoId] = useState<string | null>(null);
   const [baixandoId, setBaixandoId] = useState<string | null>(null);
@@ -43,6 +44,8 @@ export function DocumentoUploadPanel() {
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [preview, setPreview] = useState<PreviewState | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const inputVersaoRef = useRef<HTMLInputElement>(null);
+  const documentoVersaoRef = useRef<Documento | null>(null);
 
   const carregar = useCallback(async () => {
     setLoading(true);
@@ -86,6 +89,21 @@ export function DocumentoUploadPanel() {
       setErro('Não foi possível enviar. Confira o formato permitido e o limite de 25 MB.');
     } finally {
       setEnviando(false);
+    }
+  };
+
+  const enviarNovaVersao = async (documento: Documento, arquivoAtualizado: File) => {
+    setErro('');
+    setSucesso('');
+    setEnviandoVersaoId(documento.id);
+    try {
+      const versao = await documentoService.enviarVersao(documento.id, arquivoAtualizado);
+      setSucesso(`Versão ${versao.versao} de ${versao.nomeArquivo} enviada.`);
+      await carregar();
+    } catch {
+      setErro(`Não foi possível enviar a nova versão de ${documento.nomeArquivo}. Confira o formato e o limite de 25 MB.`);
+    } finally {
+      setEnviandoVersaoId(null);
     }
   };
 
@@ -224,7 +242,7 @@ export function DocumentoUploadPanel() {
           </form>
 
           <p className="mt-4 text-xs leading-5 text-slate-500 dark:text-slate-400">
-            TXT pode ser editado aqui. PDF e imagens têm visualização; DOCX pode ser baixado. Salvar texto cria uma nova versão e preserva o original.
+            Edite DOCX no LibreOffice: baixe o arquivo, faça as alterações e envie a nova versão pelo botão de upload na lista. TXT também pode ser editado aqui; cada salvamento preserva as versões anteriores.
           </p>
         </div>
 
@@ -288,6 +306,21 @@ export function DocumentoUploadPanel() {
                           <PencilLine size={16} />
                         </button>
                       )}
+                      {documento.nomeArquivo.toLowerCase().endsWith('.docx') && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            documentoVersaoRef.current = documento;
+                            inputVersaoRef.current?.click();
+                          }}
+                          disabled={enviandoVersaoId === documento.id}
+                          aria-label={`Enviar nova versão de ${documento.nomeArquivo}`}
+                          title="Enviar nova versão do LibreOffice"
+                          className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:border-cyan-300 hover:text-cyan-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300"
+                        >
+                          <Upload size={16} />
+                        </button>
+                      )}
                       {podeVisualizar && (
                         <button
                           type="button"
@@ -314,6 +347,20 @@ export function DocumentoUploadPanel() {
               })}
             </ul>
           )}
+          <input
+            ref={inputVersaoRef}
+            type="file"
+            accept=".docx"
+            className="sr-only"
+            onChange={(event) => {
+              const arquivoAtualizado = event.target.files?.[0];
+              const documento = documentoVersaoRef.current;
+              event.target.value = '';
+              if (arquivoAtualizado && documento) {
+                void enviarNovaVersao(documento, arquivoAtualizado);
+              }
+            }}
+          />
         </div>
 
         {(erro || sucesso) && (

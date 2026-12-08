@@ -22,6 +22,16 @@ const ConfiguracoesPage = lazy(() =>
     default: module.ConfiguracoesPage,
   })),
 );
+const SiteAdminPage = lazy(() =>
+  import('./pages/SiteAdmin/SiteAdminPage').then((module) => ({
+    default: module.SiteAdminPage,
+  })),
+);
+const AppAdminPage = lazy(() =>
+  import('./pages/AppAdmin/AppAdminPage').then((module) => ({
+    default: module.AppAdminPage,
+  })),
+);
 const EquipePage = lazy(() =>
   import('./pages/EquipesPage').then((module) => ({ default: module.EquipePage })),
 );
@@ -75,6 +85,8 @@ function App() {
                 <Route path="/ia-predict-ia" element={<Navigate to="/ia-predict" replace />} />
                 <Route path="/perfis" element={<PerfisPage />} />
                 <Route path="/configuracoes" element={<ConfiguracoesPage />} />
+                <Route path="/site-admin" element={<SiteAdminPage />} />
+                <Route path="/app-admin" element={<AppAdminPage />} />
                 <Route path="/vistorias" element={<VistoriaPage />} />
               </Route>
               <Route

@@ -92,6 +92,35 @@ public sealed class DocumentosController : ControllerBase
         }
     }
 
+    [HttpPost("{id}/versoes/arquivo")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(MultipartRequestLimit)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MultipartRequestLimit)]
+    public async Task<ActionResult<DocumentoResponseDto>> CriarVersaoArquivo(
+        string id,
+        [FromForm] IFormFile arquivo,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var documento = await _service.CriarVersaoArquivoAsync(
+                id,
+                arquivo,
+                User.FindFirstValue(ClaimTypes.NameIdentifier),
+                User.FindFirstValue(ClaimTypes.Email),
+                cancellationToken);
+
+            if (documento is null)
+                return NotFound();
+
+            return CreatedAtAction(nameof(Download), new { id = documento.Id }, documento);
+        }
+        catch (DocumentoInvalidoException exception)
+        {
+            return StatusCode(exception.StatusCode, new { error = exception.Message });
+        }
+    }
+
     [HttpPost("rascunhos")]
     [RequestSizeLimit(MultipartRequestLimit)]
     public async Task<ActionResult<DocumentoResponseDto>> CriarRascunho(

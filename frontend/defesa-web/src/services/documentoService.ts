@@ -37,6 +37,18 @@ export const documentoService = {
     return data;
   },
 
+  async enviarVersao(id: string, arquivo: File): Promise<Documento> {
+    const formData = new FormData();
+    formData.append('arquivo', arquivo, arquivo.name);
+
+    const { data } = await api.post<Documento>(
+      `/Documentos/${encodeURIComponent(id)}/versoes/arquivo`,
+      formData,
+      { headers: { 'Content-Type': 'multipart/form-data' } },
+    );
+    return data;
+  },
+
   async criarRascunho(nomeArquivo: string, conteudo: string): Promise<Documento> {
     const { data } = await api.post<Documento>('/Documentos/rascunhos', {
       nomeArquivo,

@@ -2,54 +2,54 @@
  * Design System - Color Tokens
  * Shared between Web (Tailwind) and React Native
  * 
- * Based on the existing DefesaERP palette:
- * - Amber/Orange primary gradient
- * - Zinc/Slate neutrals
+ * Based on the DefesaERP palette:
+ * - Orange primary accent
+ * - Navy/Slate neutrals
  * - Green for API online
  * - Red for API offline
  */
 
 export const colors = {
-  // Primary accent (gradient: from-amber-400 to-orange-600)
+  // Primary accent (gradient: from-orange-400 to-orange-600)
   primary: {
     50: "#FFF7ED",
     100: "#FFEDD5",
     200: "#FED7AA",
-    300: "#FDCD96",
-    400: "#FAB23B", // from-amber-400
-    500: "#F59E0B", // from-amber-500
-    600: "#EA580C", // from-amber-600 / to-orange-600
+    300: "#FDBA74",
+    400: "#FB923C",
+    500: "#FF8000",
+    600: "#EA580C",
     700: "#C2410C",
     800: "#9A3412",
     900: "#7C3A17",
     950: "#431407",
   },
 
-  // Amber variations (existing: amber-100 to amber-950)
+  // Amber variations
   amber: {
-    50: "#FFFEFE",
-    100: "#FEF6E6",
-    200: "#FDF4ED",
-    300: "#FCD3E7",
-    400: "#F8BBD0",
-    500: "#F48FB1",
-    600: "#F06529",
-    700: "#E65B23",
-    800: "#D94F0E",
-    900: "#B45F06",
-    950: "#78350F",
+    50: "#FFFBEB",
+    100: "#FEF3C7",
+    200: "#FDE68A",
+    300: "#FCD34D",
+    400: "#FBBF24",
+    500: "#F59E0B",
+    600: "#D97706",
+    700: "#B45309",
+    800: "#92400E",
+    900: "#78350F",
+    950: "#451A03",
   },
 
-  // Orange variations (existing: orange-300 to orange-950)
+  // Orange variations
   orange: {
-    300: "#FFD6E7",
-    400: "#FFC0CB",
-    500: "#FF8800",
-    600: "#FF5500",
-    700: "#DD2C00",
-    800: "#AA1C00",
-    900: "#7A0903",
-    950: "#430101",
+    300: "#FDBA74",
+    400: "#FB923C",
+    500: "#F97316",
+    600: "#EA580C",
+    700: "#C2410C",
+    800: "#9A3412",
+    900: "#7C2D12",
+    950: "#431407",
   },
 
   // Neutral - Zinc (existing: zinc-100 to zinc-900)
@@ -117,10 +117,10 @@ export const colors = {
     muted: "#F1F5F9", // slate-100 alternative
   },
   dark: {
-    background: "#0F172A",
-    paper: "#1E293B",
-    surface: "#0D1321",
-    card: "#1E293B",
+    background: "#07172D",
+    paper: "#102744",
+    surface: "#06152A",
+    card: "#102744",
   },
 
   // Border and divider

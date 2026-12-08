@@ -55,17 +55,8 @@ public sealed class DocumentoService
         string? usuario,
         CancellationToken cancellationToken)
     {
-        if (arquivo.Length <= 0)
-            throw new DocumentoInvalidoException("O arquivo está vazio.");
-
-        if (arquivo.Length > MaxFileBytes)
-            throw new DocumentoInvalidoException("O arquivo excede o limite de 25 MB.", StatusCodes.Status413RequestEntityTooLarge);
-
-        var extensao = Path.GetExtension(arquivo.FileName);
-        if (!AllowedTypes.TryGetValue(extensao, out var tipoConteudo))
-            throw new DocumentoInvalidoException("Formato não permitido. Envie DOCX, PDF, TXT, JPG ou PNG.");
-
-        await ValidarAssinaturaAsync(arquivo, extensao, cancellationToken);
+        var extensao = await ValidarArquivoAsync(arquivo, cancellationToken);
+        var tipoConteudo = AllowedTypes[extensao];
 
         var nomeArquivo = SanitizarNomeArquivo(arquivo.FileName);
         var id = Guid.NewGuid().ToString("N");
@@ -78,6 +69,47 @@ public sealed class DocumentoService
             NomeArquivo = nomeArquivo,
             NomeArmazenado = nomeArmazenado,
             TipoConteudo = tipoConteudo,
+            UsuarioId = usuarioId,
+            Usuario = NomeUsuarioOuSistema(usuario),
+            CriadoEmUtc = DateTime.UtcNow
+        };
+
+        return await PersistirAsync(
+            documento,
+            (output, token) => arquivo.CopyToAsync(output, token),
+            cancellationToken);
+    }
+
+    public async Task<DocumentoResponseDto?> CriarVersaoArquivoAsync(
+        string id,
+        IFormFile arquivo,
+        string? usuarioId,
+        string? usuario,
+        CancellationToken cancellationToken)
+    {
+        var origem = await _context.Documentos
+            .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
+
+        if (origem is null)
+            return null;
+
+        var extensao = await ValidarArquivoAsync(arquivo, cancellationToken);
+        if (!Path.GetExtension(origem.NomeArquivo).Equals(extensao, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new DocumentoInvalidoException(
+                $"A nova versão deve manter o formato {Path.GetExtension(origem.NomeArquivo)}.");
+        }
+
+        var grupoId = origem.GrupoId ?? origem.Id;
+        var idNovaVersao = Guid.NewGuid().ToString("N");
+        var documento = new Documento
+        {
+            Id = idNovaVersao,
+            GrupoId = grupoId,
+            Versao = await ObterProximaVersaoAsync(grupoId, cancellationToken),
+            NomeArquivo = origem.NomeArquivo,
+            NomeArmazenado = $"{idNovaVersao}{extensao.ToLowerInvariant()}",
+            TipoConteudo = AllowedTypes[extensao],
             UsuarioId = usuarioId,
             Usuario = NomeUsuarioOuSistema(usuario),
             CriadoEmUtc = DateTime.UtcNow
@@ -147,16 +179,12 @@ public sealed class DocumentoService
         GarantirLimiteTexto(bytes);
 
         var grupoId = origem.GrupoId ?? origem.Id;
-        var versoes = await _context.Documentos
-            .Where(item => item.GrupoId == grupoId || (item.GrupoId == null && item.Id == grupoId))
-            .Select(item => item.Versao)
-            .ToListAsync(cancellationToken);
         var idNovaVersao = Guid.NewGuid().ToString("N");
         var documento = new Documento
         {
             Id = idNovaVersao,
             GrupoId = grupoId,
-            Versao = versoes.Max() + 1,
+            Versao = await ObterProximaVersaoAsync(grupoId, cancellationToken),
             NomeArquivo = origem.NomeArquivo,
             NomeArmazenado = $"{idNovaVersao}.txt",
             TipoConteudo = "text/plain",
@@ -169,6 +197,36 @@ public sealed class DocumentoService
             documento,
             (output, token) => output.WriteAsync(bytes.AsMemory(), token).AsTask(),
             cancellationToken);
+    }
+
+    private async Task<string> ValidarArquivoAsync(IFormFile arquivo, CancellationToken cancellationToken)
+    {
+        if (arquivo.Length <= 0)
+            throw new DocumentoInvalidoException("O arquivo está vazio.");
+
+        if (arquivo.Length > MaxFileBytes)
+        {
+            throw new DocumentoInvalidoException(
+                "O arquivo excede o limite de 25 MB.",
+                StatusCodes.Status413RequestEntityTooLarge);
+        }
+
+        var extensao = Path.GetExtension(arquivo.FileName);
+        if (!AllowedTypes.ContainsKey(extensao))
+            throw new DocumentoInvalidoException("Formato não permitido. Envie DOCX, PDF, TXT, JPG ou PNG.");
+
+        await ValidarAssinaturaAsync(arquivo, extensao, cancellationToken);
+        return extensao;
+    }
+
+    private async Task<int> ObterProximaVersaoAsync(string grupoId, CancellationToken cancellationToken)
+    {
+        var versoes = await _context.Documentos
+            .Where(item => item.GrupoId == grupoId || (item.GrupoId == null && item.Id == grupoId))
+            .Select(item => item.Versao)
+            .ToListAsync(cancellationToken);
+
+        return versoes.Max() + 1;
     }
 
     public async Task<DocumentoResponseDto> CriarRascunhoAsync(

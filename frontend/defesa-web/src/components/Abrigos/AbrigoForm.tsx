@@ -1,160 +1,195 @@
-import { X } from 'lucide-react';
-import { useState } from 'react';
-import type { AbrigoFormData, AbrigoStatus } from '../../types/abrigo';
+import { MapPin, X } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { AbrigoMap } from "./AbrigoMap";
+import type { Abrigo, CreateAbrigoDto } from "../../types/abrigo";
 
 interface Props {
+  abrigos: Abrigo[];
   onClose: () => void;
-  onSubmit: (dados: AbrigoFormData) => void;
+  onSubmit: (dados: CreateAbrigoDto) => Promise<void>;
+  isSaving: boolean;
+  submitError: string | null;
 }
 
-export function AbrigoForm({ onClose, onSubmit }: Props) {
-  const [form, setForm] = useState<AbrigoFormData>({
-    nome: '',
-    endereco: '',
-    bairro: '',
-    cidade: '',
-    capacidade: 0,
-    ocupacao: 0,
-    status: 'Disponivel',
-    responsavel: '',
-    telefone: '',
-    observacoes: '',
-  });
-  const [erro, setErro] = useState('');
+export function AbrigoForm({ abrigos, onClose, onSubmit, isSaving, submitError }: Props) {
+  const [nome, setNome] = useState("");
+  const [capacidade, setCapacidade] = useState("");
+  const [disponivel, setDisponivel] = useState(true);
+  const [position, setPosition] = useState<[number, number] | null>(null);
+  const [validationError, setValidationError] = useState<string | null>(null);
 
-  const set = <K extends keyof AbrigoFormData>(k: K, v: AbrigoFormData[K]) =>
-    setForm((f) => ({ ...f, [k]: v }));
-
-  const handleSubmit = () => {
-    if (!form.nome || !form.cidade || form.capacidade <= 0) {
-      setErro('Preencha nome, cidade e capacidade válida.');
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const parsedCapacity = Number(capacidade);
+    if (
+      !nome.trim() ||
+      !Number.isInteger(parsedCapacity) ||
+      parsedCapacity < 1 ||
+      parsedCapacity > 10000
+    ) {
+      setValidationError("Informe o nome e uma capacidade inteira entre 1 e 10.000 pessoas.");
       return;
     }
-    onSubmit(form);
+    if (!position) {
+      setValidationError("Clique no mapa para marcar a localização do abrigo.");
+      return;
+    }
+
+    setValidationError(null);
+    await onSubmit({
+      nome: nome.trim(),
+      capacidade: parsedCapacity,
+      disponivel,
+      latitude: position[0],
+      longitude: position[1],
+    });
   };
 
-  const inputCls =
-    'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100';
-  const labelCls = 'text-xs font-medium text-gray-600 dark:text-gray-400';
+  const inputClassName =
+    "mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-white";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6 shadow-xl dark:bg-gray-900">
-        <div className="flex items-start justify-between">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Novo Abrigo</h3>
+    <div
+      className="fixed inset-0 z-[1200] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !isSaving) onClose();
+      }}
+    >
+      <form
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="abrigo-form-title"
+        onSubmit={(event) => void handleSubmit(event)}
+        className="max-h-[94vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900 sm:p-7"
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-cyan-700 dark:text-cyan-300">
+              Cadastro operacional
+            </p>
+            <h2 id="abrigo-form-title" className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
+              Cadastrar abrigo
+            </h2>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              Informe a capacidade e marque a posição no mapa de Brusque.
+            </p>
+          </div>
           <button
+            type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+            disabled={isSaving}
+            aria-label="Fechar cadastro"
+            className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50 dark:hover:bg-slate-800 dark:hover:text-white"
           >
             <X size={20} />
           </button>
         </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <label className={labelCls}>Nome</label>
-            <input
-              className={inputCls}
-              value={form.nome}
-              onChange={(e) => set('nome', e.target.value)}
-            />
+
+        <div className="mt-6 grid gap-5 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+          <div className="space-y-4">
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">
+              Nome do abrigo
+              <input
+                autoFocus
+                required
+                maxLength={100}
+                value={nome}
+                onChange={(event) => setNome(event.target.value)}
+                placeholder="Ex.: Ginásio Municipal"
+                className={inputClassName}
+              />
+            </label>
+
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">
+              Capacidade (pessoas)
+              <input
+                type="number"
+                min={1}
+                max={10000}
+                step={1}
+                required
+                value={capacidade}
+                onChange={(event) => setCapacidade(event.target.value)}
+                placeholder="Ex.: 120"
+                className={inputClassName}
+              />
+            </label>
+
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">
+              Situação
+              <select
+                value={disponivel ? "available" : "unavailable"}
+                onChange={(event) => setDisponivel(event.target.value === "available")}
+                className={inputClassName}
+              >
+                <option value="available">Disponível</option>
+                <option value="unavailable">Indisponível</option>
+              </select>
+            </label>
+
+            <div className="rounded-xl border border-cyan-100 bg-cyan-50/70 p-3.5 dark:border-cyan-900/50 dark:bg-cyan-950/20">
+              <div className="flex items-start gap-2.5">
+                <MapPin size={17} className="mt-0.5 shrink-0 text-cyan-700 dark:text-cyan-300" />
+                <div>
+                  <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                    Localização do abrigo
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-400">
+                    {position
+                      ? `${position[0].toFixed(6)}, ${position[1].toFixed(6)}`
+                      : "Clique no mapa para marcar a localização."}
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="sm:col-span-2">
-            <label className={labelCls}>Endereço</label>
-            <input
-              className={inputCls}
-              value={form.endereco}
-              onChange={(e) => set('endereco', e.target.value)}
-            />
-          </div>
+
           <div>
-            <label className={labelCls}>Bairro</label>
-            <input
-              className={inputCls}
-              value={form.bairro}
-              onChange={(e) => set('bairro', e.target.value)}
+            <p className="mb-2 text-sm font-medium text-slate-700 dark:text-slate-200">
+              Localização no mapa <span className="text-rose-500">*</span>
+            </p>
+            <AbrigoMap
+              abrigos={abrigos}
+              selectedPosition={position}
+              onPositionSelect={setPosition}
+              heightClassName="h-[260px] sm:h-[320px]"
             />
-          </div>
-          <div>
-            <label className={labelCls}>Cidade</label>
-            <input
-              className={inputCls}
-              value={form.cidade}
-              onChange={(e) => set('cidade', e.target.value)}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>Capacidade</label>
-            <input
-              type="number"
-              className={inputCls}
-              value={form.capacidade}
-              onChange={(e) => set('capacidade', Number(e.target.value))}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>Ocupação</label>
-            <input
-              type="number"
-              className={inputCls}
-              value={form.ocupacao}
-              onChange={(e) => set('ocupacao', Number(e.target.value))}
-            />
-          </div>
-          <div>
-            <label className={labelCls}>Status</label>
-            <select
-              className={inputCls}
-              value={form.status}
-              onChange={(e) => set('status', e.target.value as AbrigoStatus)}
-            >
-              <option value="Disponivel">Disponível</option>
-              <option value="Lotado">Lotado</option>
-              <option value="EmManutencao">Em Manutenção</option>
-              <option value="Fechado">Fechado</option>
-            </select>
-          </div>
-          <div>
-            <label className={labelCls}>Responsável</label>
-            <input
-              className={inputCls}
-              value={form.responsavel}
-              onChange={(e) => set('responsavel', e.target.value)}
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label className={labelCls}>Telefone</label>
-            <input
-              className={inputCls}
-              value={form.telefone}
-              onChange={(e) => set('telefone', e.target.value)}
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label className={labelCls}>Observações</label>
-            <textarea
-              className={inputCls}
-              rows={3}
-              value={form.observacoes}
-              onChange={(e) => set('observacoes', e.target.value)}
-            />
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+              Clique no mapa para posicionar o marcador do novo abrigo.
+            </p>
           </div>
         </div>
-        {erro && <p className="mt-3 text-sm text-red-600 dark:text-red-400">{erro}</p>}
-        <div className="mt-5 flex justify-end gap-2">
+
+        {(validationError || submitError) && (
+          <p
+            role="alert"
+            className="mt-4 rounded-xl bg-rose-50 px-3.5 py-3 text-sm text-rose-700 dark:bg-rose-950/30 dark:text-rose-300"
+          >
+            {validationError || submitError}
+          </p>
+        )}
+
+        <div className="mt-6 flex justify-end gap-3 border-t border-slate-100 pt-5 dark:border-slate-800">
           <button
+            type="button"
             onClick={onClose}
-            className="rounded-lg border border-gray-200 px-4 py-2 text-sm dark:border-gray-700 dark:text-gray-200"
+            disabled={isSaving}
+            className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             Cancelar
           </button>
           <button
-            onClick={handleSubmit}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            type="submit"
+            disabled={isSaving}
+            className="inline-flex items-center gap-2 rounded-xl bg-cyan-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-cyan-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Salvar
+            {isSaving && (
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+            )}
+            {isSaving ? "Salvando..." : "Salvar abrigo"}
           </button>
         </div>
-      </div>
+      </form>
     </div>
   );
 }

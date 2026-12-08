@@ -1,0 +1,309 @@
+warning: in the working copy of 'frontend/defesa-web/src/design-system/colors/tokens.ts', LF will be replaced by CRLF the next time Git touches it
+[1mdiff --git a/backend/DefesaCivil.Api.Tests/AbrigosEndpointsTests.cs b/backend/DefesaCivil.Api.Tests/AbrigosEndpointsTests.cs[m
+[1mindex 8a682e4..76e3ec5 100644[m
+[1m--- a/backend/DefesaCivil.Api.Tests/AbrigosEndpointsTests.cs[m
+[1m+++ b/backend/DefesaCivil.Api.Tests/AbrigosEndpointsTests.cs[m
+[36m@@ -22,7 +22,9 @@[m [mnamespace DefesaCivil.Api.Tests[m
+             {[m
+                 Nome = "Escola Municipal",[m
+                 Disponivel = true,[m
+[31m-                Capacidade = 150[m
+[32m+[m[32m                Capacidade = 150,[m
+[32m+[m[32m                Latitude = -27.097,[m
+[32m+[m[32m                Longitude = -48.917[m
+             };[m
+ [m
+             var response = await _client.PostAsJsonAsync("/api/Abrigos", dto);[m
+[36m@@ -32,6 +34,22 @@[m [mnamespace DefesaCivil.Api.Tests[m
+             Assert.NotNull(criado);[m
+             Assert.Equal("Escola Municipal", criado!.Nome);[m
+             Assert.Equal(150, criado.Capacidade);[m
+[32m+[m[32m            Assert.Equal(-27.097, criado.Latitude);[m
+[32m+[m[32m            Assert.Equal(-48.917, criado.Longitude);[m
+[32m+[m[32m        }[m
+[32m+[m
+[32m+[m[32m        [Fact][m
+[32m+[m[32m        public async Task Create_Abrigo_RejeitaCoordenadaIncompleta()[m
+[32m+[m[32m        {[m
+[32m+[m[32m            var response = await _client.PostAsJsonAsync("/api/Abrigos", new[m
+[32m+[m[32m            {[m
+[32m+[m[32m                Nome = "Abrigo sem longitude",[m
+[32m+[m[32m                Disponivel = true,[m
+[32m+[m[32m                Capacidade = 100,[m
+[32m+[m[32m                Latitude = -27.097[m
+[32m+[m[32m            });[m
+[32m+[m
+[32m+[m[32m            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);[m
+         }[m
+ [m
+         [Fact][m
+[1mdiff --git a/backend/DefesaCivil.Api.Tests/DocumentosUploadTests.cs b/backend/DefesaCivil.Api.Tests/DocumentosUploadTests.cs[m
+[1mindex a2dddbe..47dc6fa 100644[m
+[1m--- a/backend/DefesaCivil.Api.Tests/DocumentosUploadTests.cs[m
+[1m+++ b/backend/DefesaCivil.Api.Tests/DocumentosUploadTests.cs[m
+[36m@@ -106,6 +106,48 @@[m [mpublic class DocumentosUploadTests : IClassFixture<SolicitacoesApiFactory>[m
+         Assert.Equal("Versão revisada", revisedText!.Conteudo);[m
+     }[m
+ [m
+[32m+[m[32m    [Fact][m
+[32m+[m[32m    public async Task Arquivo_PermiteEnviarNovaVersaoDocxSemAlterarOriginal()[m
+[32m+[m[32m    {[m
+[32m+[m[32m        var originalContent = new byte[] { 0x50, 0x4B, 0x03, 0x04, 0x01 };[m
+[32m+[m[32m        var revisedContent = new byte[] { 0x50, 0x4B, 0x03, 0x04, 0x02 };[m
+[32m+[m[32m        using var upload = CriarUpload("relatorio.docx", originalContent);[m
+[32m+[m[32m        var uploadResponse = await _client.PostAsync("/api/Documentos", upload);[m
+[32m+[m[32m        uploadResponse.EnsureSuccessStatusCode();[m
+[32m+[m[32m        var original = await uploadResponse.Content.ReadFromJsonAsync<DocumentoResponseDto>();[m
+[32m+[m
+[32m+[m[32m        using var revisedUpload = CriarUpload("relatorio.docx", revisedContent);[m
+[32m+[m[32m        var versionResponse = await _client.PostAsync([m
+[32m+[m[32m            $"/api/Documentos/{original!.Id}/versoes/arquivo",[m
+[32m+[m[32m            revisedUpload);[m
+[32m+[m
+[32m+[m[32m        Assert.Equal(HttpStatusCode.Created, versionResponse.StatusCode);[m
+[32m+[m[32m        var version = await versionResponse.Content.ReadFromJsonAsync<DocumentoResponseDto>();[m
+[32m+[m[32m        Assert.Equal(original.GrupoId, version!.GrupoId);[m
+[32m+[m[32m        Assert.Equal(2, version.Versao);[m
+[32m+[m
+[32m+[m[32m        var originalDownload = await _client.GetAsync($"/api/Documentos/{original.Id}/download");[m
+[32m+[m[32m        var versionDownload = await _client.GetAsync($"/api/Documentos/{version.Id}/download");[m
+[32m+[m[32m        Assert.Equal(originalContent, await originalDownload.Content.ReadAsByteArrayAsync());[m
+[32m+[m[32m        Assert.Equal(revisedContent, await versionDownload.Content.ReadAsByteArrayAsync());[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    [Fact][m
+[32m+[m[32m    public async Task Arquivo_RejeitaNovaVersaoComFormatoDiferente()[m
+[32m+[m[32m    {[m
+[32m+[m[32m        using var upload = CriarUpload("relatorio.docx", ConteudoValido("relatorio.docx"));[m
+[32m+[m[32m        var uploadResponse = await _client.PostAsync("/api/Documentos", upload);[m
+[32m+[m[32m        uploadResponse.EnsureSuccessStatusCode();[m
+[32m+[m[32m        var original = await uploadResponse.Content.ReadFromJsonAsync<DocumentoResponseDto>();[m
+[32m+[m
+[32m+[m[32m        using var revisedUpload = CriarUpload("relatorio.pdf", ConteudoValido("relatorio.pdf"));[m
+[32m+[m[32m        var response = await _client.PostAsync([m
+[32m+[m[32m            $"/api/Documentos/{original!.Id}/versoes/arquivo",[m
+[32m+[m[32m            revisedUpload);[m
+[32m+[m
+[32m+[m[32m        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);[m
+[32m+[m[32m    }[m
+[32m+[m
+     [Fact][m
+     public async Task Rascunho_CriaTxtEditavelComNomePadronizado()[m
+     {[m
+[1mdiff --git a/backend/DefesaCivil.Api/Controllers/DocumentosController.cs b/backend/DefesaCivil.Api/Controllers/DocumentosController.cs[m
+[1mindex aae961d..789f19e 100644[m
+[1m--- a/backend/DefesaCivil.Api/Controllers/DocumentosController.cs[m
+[1m+++ b/backend/DefesaCivil.Api/Controllers/DocumentosController.cs[m
+[36m@@ -92,6 +92,35 @@[m [mpublic sealed class DocumentosController : ControllerBase[m
+         }[m
+     }[m
+ [m
+[32m+[m[32m    [HttpPost("{id}/versoes/arquivo")][m
+[32m+[m[32m    [Consumes("multipart/form-data")][m
+[32m+[m[32m    [RequestSizeLimit(MultipartRequestLimit)][m
+[32m+[m[32m    [RequestFormLimits(MultipartBodyLengthLimit = MultipartRequestLimit)][m
+[32m+[m[32m    public async Task<ActionResult<DocumentoResponseDto>> CriarVersaoArquivo([m
+[32m+[m[32m        string id,[m
+[32m+[m[32m        [FromForm] IFormFile arquivo,[m
+[32m+[m[32m        CancellationToken cancellationToken)[m
+[32m+[m[32m    {[m
+[32m+[m[32m        try[m
+[32m+[m[32m        {[m
+[32m+[m[32m            var documento = await _service.CriarVersaoArquivoAsync([m
+[32m+[m[32m                id,[m
+[32m+[m[32m                arquivo,[m
+[32m+[m[32m                User.FindFirstValue(ClaimTypes.NameIdentifier),[m
+[32m+[m[32m                User.FindFirstValue(ClaimTypes.Email),[m
+[32m+[m[32m                cancellationToken);[m
+[32m+[m
+[32m+[m[32m            if (documento is null)[m
+[32m+[m[32m                return NotFound();[m
+[32m+[m
+[32m+[m[32m            return CreatedAtAction(nameof(Download), new { id = documento.Id }, documento);[m
+[32m+[m[32m        }[m
+[32m+[m[32m        catch (DocumentoInvalidoException exception)[m
+[32m+[m[32m        {[m
+[32m+[m[32m            return StatusCode(exception.StatusCode, new { error = exception.Message });[m
+[32m+[m[32m        }[m
+[32m+[m[32m    }[m
+[32m+[m
+     [HttpPost("rascunhos")][m
+     [RequestSizeLimit(MultipartRequestLimit)][m
+     public async Task<ActionResult<DocumentoResponseDto>> CriarRascunho([m
+[1mdiff --git a/backend/DefesaCivil.Api/DTOs/Abrigos/AbrigoResponseDto.cs b/backend/DefesaCivil.Api/DTOs/Abrigos/AbrigoResponseDto.cs[m
+[1mindex d96b9b1..d12862a 100644[m
+[1m--- a/backend/DefesaCivil.Api/DTOs/Abrigos/AbrigoResponseDto.cs[m
+[1m+++ b/backend/DefesaCivil.Api/DTOs/Abrigos/AbrigoResponseDto.cs[m
+[36m@@ -6,5 +6,7 @@[m [mnamespace DefesaCivil.Api.DTOs.Abrigos[m
+         public string Nome { get; set; } = string.Empty;[m
+         public bool Disponivel { get; set; }[m
+         public int Capacidade { get; set; }[m
+[32m+[m[32m        public double? Latitude { get; set; }[m
+[32m+[m[32m        public double? Longitude { get; set; }[m
+     }[m
+ }[m
+[1mdiff --git a/backend/DefesaCivil.Api/DTOs/Abrigos/CreateAbrigoDto.cs b/backend/DefesaCivil.Api/DTOs/Abrigos/CreateAbrigoDto.cs[m
+[1mindex a6b09fd..c34b828 100644[m
+[1m--- a/backend/DefesaCivil.Api/DTOs/Abrigos/CreateAbrigoDto.cs[m
+[1m+++ b/backend/DefesaCivil.Api/DTOs/Abrigos/CreateAbrigoDto.cs[m
+[36m@@ -2,7 +2,7 @@[m [musing System.ComponentModel.DataAnnotations;[m
+ [m
+ namespace DefesaCivil.Api.DTOs.Abrigos[m
+ {[m
+[31m-    public class CreateAbrigoDto[m
+[32m+[m[32m    public class CreateAbrigoDto : IValidatableObject[m
+     {[m
+         [Required][m
+         [StringLength(100)][m
+[36m@@ -12,5 +12,19 @@[m [mnamespace DefesaCivil.Api.DTOs.Abrigos[m
+ [m
+         [Range(1, 10000)][m
+         public int Capacidade { get; set; }[m
+[32m+[m
+[32m+[m[32m        [Range(-90, 90)][m
+[32m+[m[32m        public double? Latitude { get; set; }[m
+[32m+[m
+[32m+[m[32m        [Range(-180, 180)][m
+[32m+[m[32m        public double? Longitude { get; set; }[m
+[32m+[m
+[32m+[m[32m        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)[m
+[32m+[m[32m        {[m
+[32m+[m[32m            if (Latitude.HasValue != Longitude.HasValue)[m
+[32m+[m[32m                yield return new ValidationResult([m
+[32m+[m[32m                    "Informe latitude e longitude juntas.",[m
+[32m+[m[32m                    new[] { nameof(Latitude), nameof(Longitude) });[m
+[32m+[m[32m        }[m
+     }[m
+ }[m
+[1mdiff --git a/backend/DefesaCivil.Api/DTOs/Abrigos/UpdateAbrigoDto.cs b/backend/DefesaCivil.Api/DTOs/Abrigos/UpdateAbrigoDto.cs[m
+[1mindex f7960ad..02c7650 100644[m
+[1m--- a/backend/DefesaCivil.Api/DTOs/Abrigos/UpdateAbrigoDto.cs[m
+[1m+++ b/backend/DefesaCivil.Api/DTOs/Abrigos/UpdateAbrigoDto.cs[m
+[36m@@ -2,7 +2,7 @@[m [musing System.ComponentModel.DataAnnotations;[m
+ [m
+ namespace DefesaCivil.Api.DTOs.Abrigos[m
+ {[m
+[31m-    public class UpdateAbrigoDto[m
+[32m+[m[32m    public class UpdateAbrigoDto : IValidatableObject[m
+     {[m
+         [StringLength(100)][m
+         public string? Nome { get; set; }[m
+[36m@@ -11,5 +11,19 @@[m [mnamespace DefesaCivil.Api.DTOs.Abrigos[m
+ [m
+         [Range(1, 10000)][m
+         public int? Capacidade { get; set; }[m
+[32m+[m
+[32m+[m[32m        [Range(-90, 90)][m
+[32m+[m[32m        public double? Latitude { get; set; }[m
+[32m+[m
+[32m+[m[32m        [Range(-180, 180)][m
+[32m+[m[32m        public double? Longitude { get; set; }[m
+[32m+[m
+[32m+[m[32m        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)[m
+[32m+[m[32m        {[m
+[32m+[m[32m            if (Latitude.HasValue != Longitude.HasValue)[m
+[32m+[m[32m                yield return new ValidationResult([m
+[32m+[m[32m                    "Informe latitude e longitude juntas.",[m
+[32m+[m[32m                    new[] { nameof(Latitude), nameof(Longitude) });[m
+[32m+[m[32m        }[m
+     }[m
+ }[m
+[1mdiff --git a/backend/DefesaCivil.Api/Entities/Abrigos.cs b/backend/DefesaCivil.Api/Entities/Abrigos.cs[m
+[1mindex 1a1c816..5a62deb 100644[m
+[1m--- a/backend/DefesaCivil.Api/Entities/Abrigos.cs[m
+[1m+++ b/backend/DefesaCivil.Api/Entities/Abrigos.cs[m
+[36m@@ -4,4 +4,6 @@[m [mpublic class Abrigo[m
+     public string Nome { get; set; } = string.Empty;[m
+     public bool Disponivel { get; set; }[m
+     public int Capacidade { get; set; }[m
+[32m+[m[32m    public double? Latitude { get; set; }[m
+[32m+[m[32m    public double? Longitude { get; set; }[m
+ }[m
+[1mdiff --git a/backend/DefesaCivil.Api/Migrations/AppDbContextModelSnapshot.cs b/backend/DefesaCivil.Api/Migrations/AppDbContextModelSnapshot.cs[m
+[1mindex 8ad0df7..f993ace 100644[m
+[1m--- a/backend/DefesaCivil.Api/Migrations/AppDbContextModelSnapshot.cs[m
+[1m+++ b/backend/DefesaCivil.Api/Migrations/AppDbContextModelSnapshot.cs[m
+[36m@@ -36,6 +36,12 @@[m [mnamespace DefesaCivil.Api.Migrations[m
+                     b.Property<bool>("Disponivel")[m
+                         .HasColumnType("boolean");[m
+ [m
+[32m+[m[32m                    b.Property<double?>("Latitude")[m
+[32m+[m[32m                        .HasColumnType("double precision");[m
+[32m+[m
+[32m+[m[32m                    b.Property<double?>("Longitude")[m
+[32m+[m[32m                        .HasColumnType("double precision");[m
+[32m+[m
+                     b.Property<string>("Nome")[m
+                         .IsRequired()[m
+                         .HasColumnType("text");[m
+[36m@@ -183,6 +189,7 @@[m [mnamespace DefesaCivil.Api.Migrations[m
+                         .HasColumnName("usuario_id");[m
+ [m
+                     b.Property<int>("Versao")[m
+[32m+[m[32m                        .ValueGeneratedOnAdd()[m
+                         .HasColumnType("integer")[m
+                         .HasDefaultValue(1)[m
+                         .HasColumnName("versao");[m
+[1mdiff --git a/backend/DefesaCivil.Api/Services/AbrigoService.cs b/backend/DefesaCivil.Api/Services/AbrigoService.cs[m
+[1mindex 90589c6..0e8f098 100644[m
+[1m--- a/backend/DefesaCivil.Api/Services/AbrigoService.cs[m
+[1m+++ b/backend/DefesaCivil.Api/Services/AbrigoService.cs[m
+[36m@@ -35,7 +35,9 @@[m [mnamespace DefesaCivil.Api.Services[m
+             {[m
+                 Nome = dto.Nome,[m
+                 Disponivel = dto.Disponivel,[m
+[31m-                Capacidade = dto.Capacidade[m
+[32m+[m[32m                Capacidade = dto.Capacidade,[m
+[32m+[m[32m                Latitude = dto.Latitude,[m
+[32m+[m[32m                Longitude = dto.Longitude[m
+             };[m
+ [m
+             _context.Abrigos.Add(abrigo);[m
+[36m@@ -52,6 +54,11 @@[m [mnamespace DefesaCivil.Api.Services[m
+             abrigo.Nome = dto.Nome ?? abrigo.Nome;[m
+             abrigo.Disponivel = dto.Disponivel ?? abrigo.Disponivel;[m
+             abrigo.Capacidade = dto.Capacidade ?? abrigo.Capacidade;[m
+[32m+[m[32m            if (dto.Latitude.HasValue && dto.Longitude.HasValue)[m
+[32m+[m[32m            {[m
+[32m+[m[32m                abrigo.Latitude = dto.Latitude.Value;[m
+[32m+[m[32m                abrigo.Longitude = dto.Longitude.Value;[m
+[32m+[m[32m            }[m
+ [m
+             await _context.SaveChangesAsync();[m
+             return ToResponseDto(abrigo);[m
+[36m@@ -84,7 +91,9 @@[m [mnamespace DefesaCivil.Api.Services[m
+                 Id = abrigo.Id,[m
+                 Nome = abrigo.Nome,[m
+                 Disponivel = abrigo.Disponivel,[m
+[31m-                Capacidade = abrigo.Capacidade[m
+[32m+[m[32m                Capacidade = abrigo.Capacidade,[m
+[32m+[m[32m                Latitude = abrigo.Latitude,[m
+[32m+[m[32m                Longitude = abrigo.Longitude[m
+             };[m
+         }[m
+     }[m
+[1mdiff --git a/backend/DefesaCivil.Api/Services/DocumentoService.cs b/backend/DefesaCivil.Api/Services/DocumentoService.cs[m
+[1mindex 6d2830d..cd3d3f0 100644[m
+[1m--- a/backend/DefesaCivil.Api/Services/DocumentoService.cs[m
+[1m+++ b/backend/DefesaCivil.Api/Services/DocumentoService.cs[m
+[36m@@ -55,17 +55,8 @@[m [mpublic sealed class DocumentoService[m
+         string? usuario,[m
+         CancellationToken cancellationToken)[m
+     {[m
+[31m-        if (arquivo.Length <= 0)[m
+[31m-            throw new DocumentoInvalidoException("O arquivo está vazio.");[m
+[31m-[m
+[31m-        if (arquivo.Length > MaxFileBytes)[m
+[31m-            throw new DocumentoInvalidoException("O arquivo excede o limite de 25 MB.", StatusCodes.Status413RequestEntityTooLarge);[m
+[31m-[m
+[31m-        var extensao = Path.GetExtension(arquivo.FileName);[m
+[31m-        if (!AllowedTypes.TryGetValue(extensao, out var tipoConteudo))[m
+[31m-            throw new DocumentoInvalidoException("Formato não permitido. Envie DOCX, PDF, TXT, JPG ou PNG.");[m
+[31m-[m
+[31m-        await ValidarAssinaturaAsync(arquivo, extensao, cancellationToken);[m
+[32m+[m[32m        var extensao = await ValidarArquivoAsync(arquivo, cancellationToken);[m
+[32m+[m[32m        var tipoConteudo = AllowedTypes[extensao];[m
+ [m
+         var nomeArquivo = SanitizarNomeArquivo(arquivo.FileName);[m
+         var id = Guid.NewGuid().ToString("N");[m
+[36m@@ -89,6 +80,47 @@[m [mpub

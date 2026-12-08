@@ -22,7 +22,9 @@ namespace DefesaCivil.Api.Tests
             {
                 Nome = "Escola Municipal",
                 Disponivel = true,
-                Capacidade = 150
+                Capacidade = 150,
+                Latitude = -27.097,
+                Longitude = -48.917
             };
 
             var response = await _client.PostAsJsonAsync("/api/Abrigos", dto);
@@ -32,6 +34,22 @@ namespace DefesaCivil.Api.Tests
             Assert.NotNull(criado);
             Assert.Equal("Escola Municipal", criado!.Nome);
             Assert.Equal(150, criado.Capacidade);
+            Assert.Equal(-27.097, criado.Latitude);
+            Assert.Equal(-48.917, criado.Longitude);
+        }
+
+        [Fact]
+        public async Task Create_Abrigo_RejeitaCoordenadaIncompleta()
+        {
+            var response = await _client.PostAsJsonAsync("/api/Abrigos", new
+            {
+                Nome = "Abrigo sem longitude",
+                Disponivel = true,
+                Capacidade = 100,
+                Latitude = -27.097
+            });
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         }
 
         [Fact]

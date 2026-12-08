@@ -107,6 +107,48 @@ public class DocumentosUploadTests : IClassFixture<SolicitacoesApiFactory>
     }
 
     [Fact]
+    public async Task Arquivo_PermiteEnviarNovaVersaoDocxSemAlterarOriginal()
+    {
+        var originalContent = new byte[] { 0x50, 0x4B, 0x03, 0x04, 0x01 };
+        var revisedContent = new byte[] { 0x50, 0x4B, 0x03, 0x04, 0x02 };
+        using var upload = CriarUpload("relatorio.docx", originalContent);
+        var uploadResponse = await _client.PostAsync("/api/Documentos", upload);
+        uploadResponse.EnsureSuccessStatusCode();
+        var original = await uploadResponse.Content.ReadFromJsonAsync<DocumentoResponseDto>();
+
+        using var revisedUpload = CriarUpload("relatorio.docx", revisedContent);
+        var versionResponse = await _client.PostAsync(
+            $"/api/Documentos/{original!.Id}/versoes/arquivo",
+            revisedUpload);
+
+        Assert.Equal(HttpStatusCode.Created, versionResponse.StatusCode);
+        var version = await versionResponse.Content.ReadFromJsonAsync<DocumentoResponseDto>();
+        Assert.Equal(original.GrupoId, version!.GrupoId);
+        Assert.Equal(2, version.Versao);
+
+        var originalDownload = await _client.GetAsync($"/api/Documentos/{original.Id}/download");
+        var versionDownload = await _client.GetAsync($"/api/Documentos/{version.Id}/download");
+        Assert.Equal(originalContent, await originalDownload.Content.ReadAsByteArrayAsync());
+        Assert.Equal(revisedContent, await versionDownload.Content.ReadAsByteArrayAsync());
+    }
+
+    [Fact]
+    public async Task Arquivo_RejeitaNovaVersaoComFormatoDiferente()
+    {
+        using var upload = CriarUpload("relatorio.docx", ConteudoValido("relatorio.docx"));
+        var uploadResponse = await _client.PostAsync("/api/Documentos", upload);
+        uploadResponse.EnsureSuccessStatusCode();
+        var original = await uploadResponse.Content.ReadFromJsonAsync<DocumentoResponseDto>();
+
+        using var revisedUpload = CriarUpload("relatorio.pdf", ConteudoValido("relatorio.pdf"));
+        var response = await _client.PostAsync(
+            $"/api/Documentos/{original!.Id}/versoes/arquivo",
+            revisedUpload);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Rascunho_CriaTxtEditavelComNomePadronizado()
     {
         var response = await _client.PostAsJsonAsync(

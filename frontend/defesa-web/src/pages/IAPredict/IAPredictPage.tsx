@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Bot, FileText, History, ListChecks, UserRoundPen } from 'lucide-react';
+import { ArrowRight, FileText, History, ListChecks, UserRoundPen } from 'lucide-react';
 import { StatCard } from '../../components/Dashboard/StatCard';
+import { DocumentadorAssistentePanel } from '../../components/Documentador/DocumentadorAssistentePanel';
 import { DocumentoUploadPanel } from '../../components/Documentador/DocumentoUploadPanel';
 import { OperationalPageHeader } from '../../components/Shared/OperationalPageHeader';
 import { ocorrenciaService } from '../../services/ocorrenciaService';
@@ -134,29 +135,9 @@ export function IAPredictPage() {
         </div>
       </section>
 
-      <DocumentoUploadPanel />
+      <DocumentadorAssistentePanel />
 
-      <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5 dark:border-amber-900/50 dark:bg-amber-950/20">
-        <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">
-            <Bot size={20} />
-          </span>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-semibold text-amber-950 dark:text-amber-100">
-                Agente Documentador em preparação
-              </h2>
-              <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[11px] font-semibold text-amber-900 dark:bg-amber-900 dark:text-amber-200">
-                Modelo ainda não conectado
-              </span>
-            </div>
-            <p className="mt-1 max-w-3xl text-sm leading-6 text-amber-900/80 dark:text-amber-200/80">
-              Esta tela já reúne os dados e atalhos de documentação. Quando o modelo local for conectado ao serviço Rust,
-              o agente poderá preparar rascunhos para revisão; nenhuma alteração será salva sem confirmação humana.
-            </p>
-          </div>
-        </div>
-      </section>
+      <DocumentoUploadPanel />
     </div>
   );
 }

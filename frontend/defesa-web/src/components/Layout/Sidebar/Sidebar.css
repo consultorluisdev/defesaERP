@@ -119,12 +119,13 @@
 }
 
 .section-title {
-    font-size: 10px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: rgba(251, 146, 60, 0.8);
-    padding: 8px 12px 4px;
+    letter-spacing: 0.1em;
+    line-height: 1.2;
+    color: rgba(251, 146, 60, 0.95);
+    padding: 8px 12px 6px;
 }
 
 .nav-item {

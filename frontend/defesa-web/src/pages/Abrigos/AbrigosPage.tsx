@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BedDouble, Building2, CheckCircle2, Search, XCircle } from "lucide-react";
+import { BedDouble, Building2, CheckCircle2, MapPinned, Plus, Search, XCircle } from "lucide-react";
 import { StatCard } from "../../components/Dashboard/StatCard";
+import { AbrigoForm } from "../../components/Abrigos/AbrigoForm";
+import { AbrigoMap } from "../../components/Abrigos/AbrigoMap";
 import { OperationalPageHeader } from "../../components/Shared/OperationalPageHeader";
 import { abrigoService } from "../../services/abrigoService";
-import type { Abrigo } from "../../types/abrigo";
+import type { Abrigo, CreateAbrigoDto } from "../../types/abrigo";
 
 export function AbrigosPage() {
   const [abrigos, setAbrigos] = useState<Abrigo[]>([]);
@@ -11,6 +13,9 @@ export function AbrigosPage() {
   const [availabilityFilter, setAvailabilityFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
 
   const carregarAbrigos = useCallback(async () => {
     setLoading(true);
@@ -47,6 +52,21 @@ export function AbrigosPage() {
     .filter((shelter) => shelter.disponivel)
     .reduce((sum, shelter) => sum + shelter.capacidade, 0);
 
+  const handleCreateAbrigo = async (dto: CreateAbrigoDto) => {
+    setIsSaving(true);
+    setCreateError(null);
+    try {
+      await abrigoService.create(dto);
+      setIsFormOpen(false);
+      await carregarAbrigos();
+    } catch (err) {
+      console.error("Erro ao cadastrar abrigo.", err);
+      setCreateError("Não foi possível cadastrar o abrigo. Verifique a conexão e tente novamente.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   return (
     <main className="space-y-6 p-4 sm:p-6">
       <OperationalPageHeader
@@ -56,6 +76,19 @@ export function AbrigosPage() {
         icon={<Building2 size={15} />}
         loading={loading}
         onRefresh={() => void carregarAbrigos()}
+        action={
+          <button
+            type="button"
+            onClick={() => {
+              setCreateError(null);
+              setIsFormOpen(true);
+            }}
+            className="inline-flex items-center gap-2 rounded-xl bg-cyan-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-cyan-800"
+          >
+            <Plus size={17} />
+            Cadastrar abrigo
+          </button>
+        }
       />
 
       {error && (
@@ -96,6 +129,39 @@ export function AbrigosPage() {
           icon={<BedDouble size={20} />}
           color="purple"
         />
+      </section>
+
+      <section
+        aria-labelledby="shelter-map-title"
+        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5"
+      >
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-cyan-700 dark:text-cyan-300">
+              Localização dos pontos de acolhimento
+            </p>
+            <h2 id="shelter-map-title" className="mt-1 flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-white">
+              <MapPinned size={18} className="text-cyan-700 dark:text-cyan-300" />
+              Mapa de abrigos · Brusque
+            </h2>
+          </div>
+          <span className="text-xs text-slate-500 dark:text-slate-400">
+            {abrigos.filter((shelter) => shelter.latitude !== null && shelter.longitude !== null).length}{" "}
+            com localização · OpenStreetMap
+          </span>
+        </div>
+        <AbrigoMap abrigos={abrigos} />
+        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
+          <span className="inline-flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-full bg-cyan-600" />
+            Abrigo disponível
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-full bg-slate-500" />
+            Abrigo indisponível
+          </span>
+          <span>Os marcadores aparecem após cadastrar as coordenadas do abrigo.</span>
+        </div>
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -193,6 +259,16 @@ export function AbrigosPage() {
             </article>
           ))}
         </section>
+      )}
+
+      {isFormOpen && (
+        <AbrigoForm
+          abrigos={abrigos}
+          onClose={() => setIsFormOpen(false)}
+          onSubmit={handleCreateAbrigo}
+          isSaving={isSaving}
+          submitError={createError}
+        />
       )}
     </main>
   );
