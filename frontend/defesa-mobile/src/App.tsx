@@ -1,126 +1,74 @@
-import React from "react";
-import { StyleSheet, View, Text, ScrollView, StatusBar } from "react-native";
-import { useColorScheme } from "react-native";
-import { Provider as PaperProvider } from "@react-paper/core";
-import { useToken } from "./design-system";
-import { ThemeProvider as TailwindThemeProvider } from "react-native-tailwind";
+import { StatusBar } from "expo-status-bar";
+import { StyleSheet, Text, View, useColorScheme } from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { colors, radius, spacing, typography } from "./design-system";
 
-// Import design tokens
-import { colors, typography, spacing, radius, shadows } from "./design-system";
-
-const App: React.FC = () => {
-  const colorScheme = useColorScheme();
-  const theme = colorScheme === "dark" ? "dark" : "light";
+function PlaceholderScreen() {
+  const isDark = useColorScheme() === "dark";
+  const background = isDark ? colors.dark.background : colors.background.default;
+  const surface = isDark ? colors.dark.paper : colors.background.paper;
+  const text = isDark ? colors.slate[50] : colors.zinc[900];
+  const textMuted = isDark ? colors.slate[300] : colors.zinc[600];
 
   return (
-    <StatusBar barStyle={colorScheme === "dark" ? "light-content" : "dark-content"} />
-    <PaperProvider theme={theme}>
-      <View style={styles.container}>
-        <Text style={styles.headerText}>DefesaERP Mobile</Text>
-        <Text style={styles.subText}>Sistema de Gestão da Defesa Civil</Text>
-        {/* TODO: Add navigation and screens */}
+    <SafeAreaView style={[styles.container, { backgroundColor: background }]}>
+      <View style={[styles.card, { backgroundColor: surface }]}>
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>BASE PRONTA</Text>
+        </View>
+        <Text style={[styles.title, { color: text }]}>DefesaERP</Text>
+        <Text style={[styles.subtitle, { color: textMuted }]}>
+          App mobile rodando com Expo SDK 58. Próximo passo: construir as telas e
+          integrar com a API.
+        </Text>
       </View>
-    </PaperProvider>
+      <StatusBar style={isDark ? "light" : "dark"} />
+    </SafeAreaView>
   );
-};
+}
 
-export default App;
-
-// =========================
-// STYLES - using design tokens
-// =========================
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <PlaceholderScreen />
+    </SafeAreaProvider>
+  );
+}
 
 const styles = StyleSheet.create({
-  // Container
   container: {
     flex: 1,
-    backgroundColor: colors.background.default,
-    padding: spacing.md,
-  },
-
-  // Header
-  headerText: {
-    fontSize: typography.fontSize.xl,
-    fontWeight: typography.fontWeight.bold,
-    color: colors.zinc[900],
-    marginBottom: spacing.sm,
-    fontFamily: typography.fontFamily.baseRN,
-  },
-
-  subText: {
-    fontSize: typography.fontSize.sm,
-    color: colors.zinc[600],
-    marginBottom: spacing.lg,
-    fontFamily: typography.fontFamily.baseRN,
-  },
-
-  // Card style (using design tokens)
-  card: {
-    backgroundColor: colors.background.paper,
-    borderRadius: radius.md,
-    padding: spacing.lg,
-    marginBottom: spacing.md,
-    ...shadows.md,
-  },
-
-  // Button style (gradient primary)
-  primaryButton: {
-    backgroundColor: colors.primary[500],
-    borderRadius: radius.lg,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.xl,
     alignItems: "center",
     justifyContent: "center",
-    marginVertical: spacing.sm,
-    ...shadows.sm,
+    padding: spacing.lg,
   },
-
-  primaryButtonText: {
-    color: colors.zinc[50],
-    fontSize: typography.fontSize.md,
-    fontWeight: typography.fontWeight.semibold,
-    fontFamily: typography.fontFamily.baseRN,
+  card: {
+    width: "100%",
+    maxWidth: 420,
+    borderRadius: radius.lg,
+    padding: spacing.xl,
+    gap: spacing.sm,
   },
-
-  // Input style
-  input: {
-    backgroundColor: colors.zinc[100],
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radius.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    color: colors.zinc[900],
-    fontSize: typography.fontSize.md,
-    marginVertical: spacing.xs,
-  },
-
-  // Status badge
   badge: {
+    alignSelf: "flex-start",
+    backgroundColor: colors.primary[500],
     borderRadius: radius.full,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    marginBottom: spacing.xs,
   },
-
-  badgeSuccess: {
-    backgroundColor: colors.success[100],
-    color: colors.success[600],
+  badgeText: {
+    color: "#FFFFFF",
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.bold,
+    letterSpacing: 0.5,
   },
-
-  badgeError: {
-    backgroundColor: colors.error[100],
-    color: colors.error[600],
+  title: {
+    fontSize: typography.fontSize["3xl"],
+    fontWeight: typography.fontWeight.bold,
   },
-
-  // List item
-  listItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
+  subtitle: {
+    fontSize: typography.fontSize.md,
+    lineHeight: 24,
   },
-})
+});
