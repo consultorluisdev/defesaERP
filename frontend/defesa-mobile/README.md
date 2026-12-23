@@ -1,6 +1,6 @@
-# DefesaERP Mobile
+# Defesa Mobile
 
-App mobile do DefesaERP em React Native + Expo (SDK 58).
+App mobile de campo da Defesa Civil (React Native + Expo SDK 58). Ele consome a API do DefesaERP — o ERP fica no back/web.
 
 ## Pré-requisitos
 
@@ -59,17 +59,19 @@ defesa-mobile/
 ├── app.json                 # Configuração do Expo
 ├── assets/                  # Ícone, splash e favicon
 └── src/
-    ├── App.tsx              # Tela placeholder atual
-    ├── design-system.ts     # Tokens (pendente alinhar com o web — DS-04)
-    └── components/
-        └── Header.tsx       # Componente de exemplo
+    ├── App.tsx              # Carrega as fontes e o RootNavigator
+    ├── navigation/          # RootNavigation (Stack) e MainTabs (Bottom Tabs)
+    ├── screens/             # Login, Home, Vistorias, Nova, Mapa, Perfil, Detalhes
+    ├── components/ui/       # Design system (Button, Input, Card, Header, ...)
+    ├── design-system/       # Tokens e temas alinhados ao web (+ teste de paridade)
+    └── store/               # themeStore (Zustand + AsyncStorage)
 ```
 
 ## Próximos passos
 
-1. Alinhar os design tokens com o web (`Docs/DESIGN_SYSTEM.md`, DS-04).
-2. Tema claro/escuro, componentes base (Button, Input, Card, Badge) e navegação.
-3. Login e integração com a API.
+1. Integrar Login e telas com a API do DefesaERP.
+2. Substituir dados mockados (Home, Vistorias) pelas respostas reais.
+3. Testar no S24 FE via USB (`adb reverse tcp:8081 tcp:8081` + `npx expo start --localhost`) e depois build com EAS.
 
 > Para consumir a API no celular físico depois, crie um `.env` com
 > `EXPO_PUBLIC_API_URL=http://<IP-DO-PC>:5105/api` (não use `localhost` no aparelho).

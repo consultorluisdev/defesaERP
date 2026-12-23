@@ -7,26 +7,21 @@ export type ResolvedTheme = 'light' | 'dark';
 export interface AppTheme {
   mode: ResolvedTheme;
   colors: {
-    // superfícies
     background: string;
     surface: string;
     card: string;
     paper: string;
     muted: string;
-    // texto
     text: string;
     textMuted: string;
     textInverse: string;
-    // marca
     primary: string;
     primaryDark: string;
     primarySoft: string;
-    // status
     success: string;
     info: string;
     warning: string;
     error: string;
-    // bordas
     border: string;
     divider: string;
   };
@@ -35,11 +30,6 @@ export interface AppTheme {
   radius: typeof radius;
   shadows: typeof shadows;
 }
-
-const sharedTypography = typography;
-const sharedSpacing = spacing;
-const sharedRadius = radius;
-const sharedShadows = shadows;
 
 const lightTheme: AppTheme = {
   mode: 'light',
@@ -62,10 +52,7 @@ const lightTheme: AppTheme = {
     border: colors.border,
     divider: colors.divider,
   },
-  typography: sharedTypography,
-  spacing: sharedSpacing,
-  radius: sharedRadius,
-  shadows: sharedShadows,
+  typography, spacing, radius, shadows,
 };
 
 const darkTheme: AppTheme = {
@@ -80,7 +67,7 @@ const darkTheme: AppTheme = {
     textMuted: colors.slate[400],
     textInverse: colors.slate[900],
     primary: colors.primary[500],
-    primaryDark: colors.primary[700],
+    primaryDark: colors.primaryDark.DEFAULT,
     primarySoft: colors.primary[950],
     success: colors.success[500],
     info: colors.info[500],
@@ -89,10 +76,7 @@ const darkTheme: AppTheme = {
     border: '#1E293B',
     divider: '#102744',
   },
-  typography: sharedTypography,
-  spacing: sharedSpacing,
-  radius: sharedRadius,
-  shadows: sharedShadows,
+  typography, spacing, radius, shadows,
 };
 
 export const themes = { light: lightTheme, dark: darkTheme } as const;

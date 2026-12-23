@@ -7,13 +7,13 @@ interface ThemeState {
   mode: ThemeMode;
   hydrated: boolean;
   setMode: (mode: ThemeMode) => void;
-  setHydrated: (hydrated: boolean) => void;
+  setHydrated: (v: boolean) => void;
 }
 
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set) => ({
-      mode: "system",
+      mode: "dark", // dash imagem inicial em dark
       hydrated: false,
       setMode: (mode) => set({ mode }),
       setHydrated: (hydrated) => set({ hydrated }),

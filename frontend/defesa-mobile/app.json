@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "DefesaERP",
+    "name": "Defesa Mobile",
     "slug": "defesa-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -21,6 +21,9 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-font"
+    ]
   }
 }
