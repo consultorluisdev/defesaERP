@@ -1,23 +1,41 @@
 # Auditoria DefesaERP — Backend + Frontend
 
 > Data original: 22/10/2026  
-> Última revisão: 23/11/2026  
+> Última revisão: 16/12/2026
 > Escopo: `backend/DefesaCivil.Api` (.NET 10), `backend/defesa-ia` (Rust/Axum, em implementação), `frontend/defesa-web` (React 19 + Vite), Docker/Postgres.  
 > Tipo: revisão estática + verificação de status contra o código atual.  
 > Regra desta auditoria: **nenhum código-fonte foi alterado por este documento**; ele registra o estado verificado e o que falta.  
-> Observação: a antiga pasta `backend/DefesaIA-api` (Python/FastAPI) foi removida no commit `b89d5c5`; o agente de monitoramento agora é o `backend/defesa-ia` (Rust/Axum), em implementação.
+> Observação: a antiga pasta `backend/DefesaIA-api` (Python/FastAPI) foi removida no commit `b89d5c5`; o agente Rust atual existe, mas ainda não compila nos checks desta revisão.
 
 ---
 
-## Revisão de status — 23/11/2026
+## Revisão de status — 16/12/2026
 
-- **Resolvidos (6):** P0-01, P0-02, P0-03, P0-05, P1-12, P2-13.
-- **Com progresso parcial (8):** P0-04, P1-06, P1-09, P1-11, P2-14, P2-15, P2-17, P2-18.
-- **Ainda não iniciados (4):** P1-07, P1-08, P1-10, P2-16.
-- **Verificado no frontend:** `npx tsc --noEmit` e `npm run lint` passam em 23/11/2026.
-- **Monitoramento:** o serviço Python foi removido; o novo agente Rust está em `backend/defesa-ia` e ainda não está concluído. O `MonitoramentoController` já tem timeout, valida status HTTP e retorna 502; o Dashboard já exibe estado de erro.
-- **Fora desta auditoria:** o backend de Vistorias ainda não existe (a página e o service do frontend existem) e Abrigos, Viaturas, Riscos, Relatórios, Análises, Perfis e Configurações ainda usam dados mock.
-- **Estimativa restante:** 10–14 dias de trabalho focado para fechar a auditoria completa; P0 + P1 em 5–6 dias úteis.
+- **Backend .NET:** compilou durante `dotnet test -c Release`; 78 testes passaram e 1 falhou em `DatabaseInitializerTests.InitializeAsync_LegacyEnsureCreatedDatabase_BaselinesAndPreservesData` porque uma migration tenta criar `ocorrencias_historico` já existente.
+- **Frontend:** `npm run build` passou, mas `npm run lint` e `npx tsc --noEmit` falharam em `src/design-system/index.ts` e `src/design-system/spacing/tokens.ts`. O build Vite, sozinho, não valida os tipos.
+- **Agente Rust:** `cargo fmt --check` apontou diferenças; `cargo clippy -- -D warnings` e `cargo test` não compilam. `CityMonitoring` não satisfaz `ToSchema` e falta importar `utoipa::OpenApi`.
+- **Dados operacionais:** Dashboard ainda retorna valores climáticos fixos e cidades vazias; `radarService` contém eventos de demonstração.
+- **Deploy:** `render.yaml` define API e banco, mas não o agente Rust nem o frontend. O frontend precisa de `VITE_API_URL` apontando para a API publicada e CORS configurado para a origem real.
+- **Git:** branch `main` estava sincronizada com `origin/main` e worktree limpa após os checks.
+- O snapshot de 23/11 e os textos detalhados dos achados abaixo são históricos quando divergirem desta revisão. Revalidar cada critério ao corrigir.
+
+## Próximo plantão — ordem para fechar
+
+1. **Desbloquear validações:** corrigir os erros de sintaxe do TypeScript; corrigir schema/imports e formatação do Rust.
+2. **Corrigir e testar inicialização de banco:** reproduzir e corrigir o caso SQLite legado; validar também banco PostgreSQL vazio e banco já migrado, preservando dados.
+3. **Provar operação real:** remover ou rotular claramente dados simulados do Dashboard/Radar; validar o fluxo do agente Rust até a UI e o estado de indisponibilidade.
+4. **Fechar segurança e confiabilidade:** política de cadastro, e-mail normalizado/único, perfis, ciclo de refresh com revogação, health/readiness real e rate limit atrás dos proxies.
+5. **Preparar deploy:** configurar origem do frontend, URL da API e do agente, CORS, segredos, banco persistente, backups com restauração testada e HTTPS.
+6. **Executar aceite:** build, lint, type-check e testes verdes; smoke test dos fluxos críticos; confirmar persistência após restart e revisar logs/health.
+
+### Critério de liberação
+
+- [ ] `dotnet build` e `dotnet test -c Release` passam; incluir teste de migração para PostgreSQL.
+- [ ] `npm run lint`, `npx tsc --noEmit` e `npm run build` passam.
+- [ ] `cargo fmt --check`, `cargo clippy --locked -- -D warnings` e `cargo test --locked` passam.
+- [ ] Nenhum dado simulado aparece como informação operacional real.
+- [ ] API, frontend, banco e agente estão conectados no ambiente de homologação e os fluxos críticos foram testados.
+- [ ] Backup foi restaurado em teste; HTTPS, CORS, secrets e health/readiness foram verificados.
 
 ---
 
@@ -47,26 +65,26 @@ Achado: <colar o bloco do achado>
 
 ## Resumo dos achados
 
-| ID | Severidade | Tema | Status em 23/11/2026 | O que falta |
+| ID | Severidade | Tema | Status em 16/12/2026 | O que falta |
 |---|---|---|---|---|
-| P0-01 | Crítica | Schema do banco divergente das entidades / `EnsureCreated` | ✅ Resolvido | — |
-| P0-02 | Crítica | Datas sem UTC quebram gravação em `timestamptz` | ✅ Resolvido | — |
-| P0-03 | Crítica | Atualização parcial de ocorrência retorna 400 | ✅ Resolvido | — |
-| P0-04 | Crítica | Integração de monitoramento quebrada (porta/endpoint) | 🟡 Parcial | Concluir o agente Rust `backend/defesa-ia` e subir no compose |
-| P0-05 | Crítica | Geração de protocolo com `Count() + 1` | ✅ Resolvido | — |
-| P1-06 | Alta | Módulo de Equipes incompleto no frontend | 🟡 Parcial (~60%) | `EquipeForm` vazio; falta editar/excluir e detalhes completos |
-| P1-07 | Alta | Refresh token ignorado pelo frontend | 🔴 Aberto | Persistir e renovar sessão; fila de 401 no `api.ts` |
-| P1-08 | Alta | Rate limit global atrás do Nginx | 🔴 Aberto | `UseForwardedHeaders` antes do rate limiter |
-| P1-09 | Alta | Dashboard e indicadores com dados fictícios | 🟡 Parcial (~30%) | `DashboardService` ainda mockado; remover números fixos da UI |
-| P1-10 | Alta | Autenticação sem índice único/normalização de e-mail | 🔴 Aberto | Índice único, normalização, `Role`/`Ativo`/`CreatedAt` |
-| P1-11 | Alta | Sem tratamento global de erros e health checks | 🟡 Parcial (~30%) | `/health` estático; sem middleware de exceções; healthcheck só no Postgres |
-| P1-12 | Alta | Ordenação de prioridade lexicográfica | ✅ Resolvido | — |
-| P2-13 | Média | Contratos frontend/backend inconsistentes | ✅ Resolvido | — |
-| P2-14 | Média | Build/lint não validam TypeScript | 🟡 Parcial (~20%) | `tsc --noEmit` e lint passam; falta incluir no `build`/CI |
-| P2-15 | Média | Riscos de infraestrutura Docker/Nginx | 🟡 Parcial (~40%) | Postgres já em localhost; falta `.dockerignore`, non-root, healthchecks, TLS/headers |
-| P2-16 | Média | Falta de paginação e limites de consulta | 🔴 Aberto | Paginação, filtros server-side e `CancellationToken` |
-| P2-17 | Média | Sem testes/CI e com código morto | 🟡 Parcial (~40%) | 31 testes backend; sem CI, sem testes frontend, sem testes do agente Rust |
-| P2-18 | Média | Inconsistências de UX e tema | 🟡 Parcial (~70%) | Tema e erros corrigidos; restam badges fixos, “AO VIVO” e acessibilidade |
+| P0-01 | Crítica | Schema do banco / inicialização de migrations | 🟠 Reabrir parcialmente | Corrigir o teste de banco SQLite legado e validar migrations PostgreSQL em banco novo e existente |
+| P0-02 | Crítica | Datas UTC no PostgreSQL | ✅ Resolvido anteriormente; revalidar em homologação | Confirmar gravação/leitura com PostgreSQL real |
+| P0-03 | Crítica | Atualização parcial de ocorrência | ✅ Resolvido anteriormente | Manter teste de regressão |
+| P0-04 | Crítica | Integração de monitoramento | 🔴 Bloqueado | Fazer o agente Rust compilar, passar testes e validar ponta a ponta |
+| P0-05 | Crítica | Geração de protocolo | ✅ Resolvido anteriormente | Manter teste de concorrência |
+| P1-06 | Alta | CRUD de Equipes no frontend | 🟡 Reauditar | Fazer aceite manual de listar, filtrar, criar, editar e excluir |
+| P1-07 | Alta | Ciclo de refresh token | 🟡 Parcial | Cliente Axios já persiste/renova; falta validar testes e implementar rotação/revogação no backend |
+| P1-08 | Alta | Rate limit atrás de proxy | 🔴 Aberto | Configurar/validar forwarded headers e IP real sem confiar em proxies não autorizados |
+| P1-09 | Alta | Dashboard e Radar com dados simulados | 🔴 Aberto | Remover ou rotular valores fixos; conectar dados reais e estados de indisponibilidade |
+| P1-10 | Alta | Identidade, cadastro e perfis | 🔴 Aberto | Normalizar e-mail, índice único, política de cadastro e autorização por perfil |
+| P1-11 | Alta | Erros e health checks | 🔴 Aberto | Readiness que verifique banco/dependências, tratamento global e logs correlacionáveis |
+| P1-12 | Alta | Ordenação de prioridade | ✅ Resolvido anteriormente | Manter testes existentes |
+| P2-13 | Média | Contratos frontend/backend | ✅ Resolvido anteriormente | Revalidar nos fluxos de homologação |
+| P2-14 | Média | TypeScript/lint/build | 🔴 Bloqueador atual | Corrigir erros em `design-system/index.ts` e `spacing/tokens.ts`; fazer os três checks passarem |
+| P2-15 | Média | Infra Docker/proxy/deploy | 🟡 Parcial | Completar configuração de frontend e Rust, healthchecks, HTTPS, CORS e proteção dos serviços administrativos |
+| P2-16 | Média | Paginação/limites de consulta | 🔴 Aberto | Definir limites e paginação para listas operacionais |
+| P2-17 | Média | CI e testes | 🔴 Bloqueador atual | Criar CI; Rust não compila; adicionar testes frontend e fechar 1 teste .NET falho |
+| P2-18 | Média | UX/acessibilidade | 🟡 Reauditar | Verificar badges operacionais e navegação por teclado após corrigir dados mock |
 
 ---
 
@@ -803,38 +821,23 @@ foco visível).
 
 ---
 
-# Plano de correção sugerido
+# Plano de correção sugerido — revisão de 16/12/2026
 
-## Fase 0 — Baseline (concluída em 23/11/2026)
-- `npx tsc --noEmit` e `npm run lint` passam no frontend.
-- Backend .NET com 31 testes automatizados.
-- P0-01, P0-02, P0-03, P0-05, P1-12 e P2-13 resolvidos.
+## Bloco 1 — Desbloqueio técnico
+1. Corrigir os dois erros de sintaxe/TypeScript e exigir `lint`, `tsc` e build verdes.
+2. Corrigir `ToSchema`/`OpenApi` no agente, formatar e passar `cargo fmt`, `clippy` e testes.
+3. Corrigir o teste de inicialização SQLite legado; validar migrations em PostgreSQL limpo e já migrado.
 
-## Fase 1 — Bloqueador restante (P0)
-- Concluir o agente Rust `backend/defesa-ia` e a integração de monitoramento (P0-04).
+## Bloco 2 — Operação confiável
+4. Conectar Dashboard/Radar a dados reais ou deixar explícito o modo demonstração.
+5. Testar autenticação, refresh, permissões e rate limit com proxy configurado.
+6. Implementar health/readiness real, erros padronizados e logs úteis para diagnóstico.
+7. Validar CRUD e persistência dos módulos usados pela operação com dados de teste.
 
-## Fase 2 — Segurança e confiabilidade (P1)
-- Forwarded headers e rate limit real (P1-08).
-- E-mail único/normalizado e perfis (P1-10).
-- Refresh token/rotação/revogação (P1-07).
-- Erros globais, health e logs (P1-11).
-- Formulário e CRUD completo de Equipes (P1-06).
-- Remoção de mocks do Dashboard (P1-09).
-
-## Fase 3 — Qualidade (P2)
-- Typecheck no build/CI (P2-14).
-- Infra Docker/Nginx (P2-15).
-- Paginação, índices e `CancellationToken` (P2-16).
-- Testes de frontend/Rust e pipeline CI (P2-17).
-- Acessibilidade e badges reais (P2-18).
-
-## Sequência sugerida para a semana
-1. **Seg:** agente Rust + compose + integração (P0-04).
-2. **Ter:** P1-08 + P2-14 + P1-11.
-3. **Qua:** P1-10 + P1-07.
-4. **Qui:** P1-06 + resíduos de P2-18.
-5. **Sex:** P1-09 + QA + documentação.
-6. **Semana seguinte:** P2-15, P2-16, P2-17.
+## Bloco 3 — Produção e aceite
+8. Configurar frontend, API, agente, CORS, secrets e banco persistente no ambiente de homologação.
+9. Fazer backup e restauração de teste; confirmar HTTPS, health e comportamento após restart.
+10. Rodar smoke test ponta a ponta e registrar pendências não bloqueantes com responsável e aceite.
 
 ---
 

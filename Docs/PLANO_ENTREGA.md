@@ -1,8 +1,52 @@
-# Plano de Entrega - Backend + Frontend
+# Plano de Fechamento para o Próximo Plantão — DefesaERP
+
+> **Atualizado:** 16/12/2026
+> **Objetivo:** fechar os bloqueios de qualidade, validar operação integrada e preparar homologação/produção.
+> O plano original de 01/12 foi mantido abaixo como histórico. Priorize este roteiro atualizado.
+
+---
+
+## Roteiro do próximo plantão
+
+### 1. Desbloquear os builds e testes
+
+- [ ] Corrigir os erros TypeScript em `frontend/defesa-web/src/design-system/index.ts` e `spacing/tokens.ts`.
+- [ ] Passar `npm run lint`, `npx tsc --noEmit` e `npm run build`.
+- [ ] Corrigir o OpenAPI do Rust (`CityMonitoring`/`ToSchema` e import de `OpenApi`) e executar `cargo fmt --check`, `cargo clippy --locked -- -D warnings` e `cargo test --locked`.
+- [ ] Corrigir `DatabaseInitializerTests.InitializeAsync_LegacyEnsureCreatedDatabase_BaselinesAndPreservesData`.
+- [ ] Executar `dotnet test backend/backend.sln --configuration Release` novamente; meta: 0 falhas.
+
+### 2. Validar o que será usado pela operação
+
+- [ ] Testar migrations e persistência em PostgreSQL limpo e em banco já migrado; não apagar volumes nem banco com dados reais.
+- [ ] Validar login, cadastro autorizado, refresh, expiração, logout e perfis/permissões.
+- [ ] Fazer fluxo ponta a ponta de ocorrência, alerta, equipe, solicitação e vistoria: criar, editar/alterar status, consultar e confirmar persistência.
+- [ ] Substituir ou identificar claramente os dados de demonstração do Dashboard e Radar.
+- [ ] Testar monitoramento do agente Rust integrado à API e exibir indisponibilidade sem apresentar dados fictícios como reais.
+
+### 3. Preparar e aprovar homologação
+
+- [ ] Configurar no deploy `VITE_API_URL`, CORS da origem real, URLs dos serviços e secrets fora do repositório.
+- [ ] Garantir que frontend, API, agente e banco estejam todos implantados; o blueprint atual não inclui frontend nem agente Rust.
+- [ ] Implementar/validar liveness e readiness (incluindo banco), logs de erro e health checks dos serviços.
+- [ ] Configurar banco persistente, automatizar backup e testar restauração.
+- [ ] Confirmar HTTPS, rate limit atrás dos proxies, domínio e ausência de portas/serviços administrativos expostos.
+- [ ] Rodar os checks do critério de liberação em [AUDITORIA.md](./AUDITORIA.md), fazer smoke test em homologação e registrar qualquer item não bloqueante.
+
+### Ordem sugerida se o plantão tiver tempo limitado
+
+1. Rust + TypeScript + teste .NET falho.
+2. PostgreSQL/migrations e fluxos operacionais.
+3. Dados reais do Dashboard/Radar e integração do agente.
+4. Homologação, segurança, backup/restore e aceite.
+
+---
+
+# Plano original de Entrega — Backend + Frontend (histórico)
 
 > **Projeto:** DefesaERP  
-> **Data:** 01/12/2026  
-> **Objetivo:** criar/corrigir backend e frontend na Defesa, commitar e testar/revisar em casa.
+> **Data original:** 01/12/2026
+> Este plano descreve uma etapa anterior; os status abaixo podem estar desatualizados. Use o roteiro acima.
 
 ---
 
@@ -233,7 +277,7 @@ DELETE /api/Solicitacoes/{id}
 
 ### 5.2 Criar módulo de Vistorias
 
-> **Status (19/11/2026): pendente — próximo plantão.**
+> **Status atual (16/12/2026):** módulo de Vistorias existe no backend, frontend e suíte de testes. O aceite ponta a ponta ainda precisa ser executado no próximo plantão.
 
 Criar:
 

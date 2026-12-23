@@ -1,4 +1,44 @@
-# ✅ Checklist de Desenvolvimento — DefesaERP
+# Checklist de Fechamento — DefesaERP
+
+> **Atualizado em 16/12/2026.** Esta é a lista vigente para o próximo plantão. O checklist antigo foi preservado abaixo apenas como referência histórica; seus status não foram revalidados.
+
+## Evidência mais recente
+
+- Backend: build passou durante os testes; **78/79 testes passaram**. Falhou o teste de inicialização de banco SQLite legado.
+- Frontend: `npm run build` passou; `npm run lint` e `npx tsc --noEmit` falharam em `design-system/index.ts` e `design-system/spacing/tokens.ts`.
+- Rust: `cargo fmt --check` apontou diferenças; `cargo clippy` e `cargo test` não compilam por erros de schema OpenAPI.
+- Deploy: configuração atual não comprova homologação nem produção. `render.yaml` não declara frontend nem agente Rust.
+
+## Bloqueadores para fechar
+
+- [ ] Corrigir o TypeScript e passar lint, type-check e build.
+- [ ] Corrigir o agente Rust; passar format, clippy e testes.
+- [ ] Corrigir o teste de banco legado; passar toda a suíte .NET.
+- [ ] Validar migrações em PostgreSQL novo e existente, preservando dados.
+- [ ] Confirmar fluxo ponta a ponta dos módulos operacionais e persistência após restart.
+- [ ] Trocar dados simulados do Dashboard/Radar por dados reais ou rotulá-los explicitamente como demonstração.
+- [ ] Integrar e testar agente Rust → API → frontend, incluindo indisponibilidade/timeout.
+
+## Antes de homologação/produção
+
+- [ ] Definir política de cadastro, perfis/permissões, e-mail único e ciclo de refresh/revogação.
+- [ ] Verificar forwarded headers e rate limit atrás dos proxies; restringir CORS às origens finais.
+- [ ] Implementar health/readiness que valide banco e dependências; padronizar erros e logs.
+- [ ] Configurar frontend, API, agente e banco no deploy; definir `VITE_API_URL` e secrets no ambiente.
+- [ ] Confirmar HTTPS, persistência de banco, backup automatizado e restauração testada.
+- [ ] Executar smoke test em homologação e registrar aprovação/pendências.
+
+## Critério de pronto
+
+- [ ] `dotnet build` e `dotnet test -c Release` sem falhas.
+- [ ] `npm run lint`, `npx tsc --noEmit` e `npm run build` sem falhas.
+- [ ] `cargo fmt --check`, `cargo clippy --locked -- -D warnings` e `cargo test --locked` sem falhas.
+- [ ] Nenhum dado simulado é apresentado como dado operacional real.
+- [ ] Fluxos críticos, autenticação, monitoramento, restart e restauração foram verificados em homologação.
+
+---
+
+## Checklist legado (histórico; não usar como status atual)
 
 ## 📋 Geral / Infraestrutura
 
