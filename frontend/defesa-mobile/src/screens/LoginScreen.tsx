@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View, useWindowDimensions,
+  Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View, useWindowDimensions,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -75,7 +75,11 @@ export function LoginScreen() {
 
             <Button title="Entrar" onPress={onSubmit} loading={loading} fullWidth size="lg" />
 
-            <Pressable style={{ marginTop: 16, alignItems: 'center' }}>
+            <Pressable
+              style={{ marginTop: 16, alignItems: 'center' }}
+              onPress={() => Alert.alert('Recuperação de senha', 'Em breve.')}
+              accessibilityRole="button"
+            >
               <Text style={{ color: t.colors.primary, fontFamily: t.typography.fontFamily.bold }}>Esqueci minha senha</Text>
             </Pressable>
           </View>
