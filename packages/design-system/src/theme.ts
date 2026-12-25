@@ -1,0 +1,77 @@
+import { colors } from './tokens';
+
+export type ThemeMode = 'light' | 'dark' | 'system';
+export type ResolvedTheme = 'light' | 'dark';
+
+export interface ThemeColors {
+  background: string;
+  surface: string;
+  card: string;
+  paper: string;
+  muted: string;
+  text: string;
+  textMuted: string;
+  textInverse: string;
+  primary: string;
+  primaryDark: string;
+  primarySoft: string;
+  success: string;
+  info: string;
+  warning: string;
+  error: string;
+  border: string;
+  divider: string;
+}
+
+export const lightThemeColors: ThemeColors = {
+  background: colors.background.default,
+  surface: colors.background.paper,
+  card: colors.background.paper,
+  paper: colors.background.paper,
+  muted: colors.background.muted,
+  text: colors.slate[900],
+  textMuted: colors.slate[500],
+  textInverse: colors.background.paper,
+  primary: colors.primary[500],
+  primaryDark: colors.primary[700],
+  primarySoft: colors.primary[50],
+  success: colors.success[500],
+  info: colors.info[500],
+  warning: colors.warning[500],
+  error: colors.error[500],
+  border: colors.border,
+  divider: colors.divider,
+};
+
+export const darkThemeColors: ThemeColors = {
+  background: colors.dark.background,
+  surface: colors.dark.surface,
+  card: colors.dark.card,
+  paper: colors.dark.paper,
+  muted: colors.dark.surface,
+  text: colors.slate[50],
+  textMuted: colors.slate[400],
+  textInverse: colors.slate[900],
+  primary: colors.primary[500],
+  primaryDark: colors.primaryDark.DEFAULT,
+  primarySoft: colors.primary[950],
+  success: colors.success[500],
+  info: colors.info[500],
+  warning: colors.warning[500],
+  error: colors.error[500],
+  border: '#1E293B',
+  divider: '#102744',
+};
+
+export const semanticThemes = {
+  light: lightThemeColors,
+  dark: darkThemeColors,
+} as const;
+
+export function resolveThemeMode(
+  mode: ThemeMode,
+  systemScheme: 'light' | 'dark' | null | undefined,
+): ResolvedTheme {
+  if (mode === 'system') return systemScheme === 'dark' ? 'dark' : 'light';
+  return mode;
+}

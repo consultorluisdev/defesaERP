@@ -1,0 +1,22 @@
+{
+  "name": "@rn-app-template/design-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tokens e temas compartilhados entre o mobile (React Native) e o web (Tailwind CSS).",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens": "./src/tokens.ts",
+    "./theme": "./src/theme.ts",
+    "./css": "./src/css.ts",
+    "./token.json": "./token.json"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3"
+  }
+}

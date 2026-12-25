@@ -1,0 +1,13 @@
+# Mantido para quem usa a pasta apps/mobile isolada.
+# No monorepo, as regras principais ficam no .gitignore da raiz.
+
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.env
+.env*.local
+*.tsbuildinfo
+/ios
+/android

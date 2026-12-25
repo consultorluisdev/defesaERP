@@ -1,6 +1,6 @@
-// Tokens do design system — base "Padrão Defesa Mobile".
-// Ajuste a paleta da sua marca aqui e atualize o teste de paridade
-// (src/design-system/__tests__/parity.test.ts) junto com token.json.
+// Tokens do design system — fonte única da verdade para mobile e web.
+// Ao trocar a identidade da marca, atualize este arquivo, token.json e o
+// teste de paridade em apps/mobile/src/design-system/__tests__/parity.test.ts.
 
 export const colors = {
   primary: {
@@ -17,7 +17,7 @@ export const colors = {
     950: '#431407',
   },
   primaryDark: {
-    DEFAULT: '#0B1F3B', // Primary Dark (imagem)
+    DEFAULT: '#0B1F3B', // Primary Dark
     soft: '#102744',
     deep: '#07172D',
   },
@@ -37,7 +37,7 @@ export const colors = {
   success: {
     50: '#ECFDF5',
     100: '#D1FAE5',
-    500: '#22C55E', // Success (imagem)
+    500: '#22C55E', // Success
     600: '#16A34A',
     950: '#051210',
   },
@@ -50,7 +50,7 @@ export const colors = {
   warning: {
     50: '#FFFBEB',
     100: '#FEF3C7',
-    500: '#FACC15', // Warning (imagem)
+    500: '#FACC15', // Warning
     600: '#EAB308',
   },
   error: {
@@ -68,7 +68,7 @@ export const colors = {
     400: '#94A3B8',
     500: '#64748B',
     600: '#475569',
-    700: '#334155', // Slate (imagem)
+    700: '#334155', // Slate
     800: '#0F172A',
     900: '#020617',
     950: '#010409',
@@ -76,7 +76,7 @@ export const colors = {
   zinc: {
     50: '#FAFAFA',
     100: '#F4F4F5',
-    200: '#E5E7EB', // Zinc (imagem)
+    200: '#E5E7EB', // Zinc
     300: '#D4D4D8',
     400: '#A3A3A7',
     500: '#737373',
@@ -92,9 +92,9 @@ export const colors = {
     muted: '#F1F5F9',
   },
   dark: {
-    background: '#07172D', // Dark Background (Docs)
-    surface: '#06152A',    // Dark Surface (Docs)
-    card: '#102744',       // Dark Paper/Card (Docs)
+    background: '#07172D', // Dark Background
+    surface: '#06152A', // Dark Surface
+    card: '#102744', // Dark Paper/Card
     paper: '#102744',
   },
   border: '#E2E8F0',
@@ -127,7 +127,7 @@ export const spacing = {
   0: 0, 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48, 16: 64, 20: 80, 24: 96,
 } as const;
 
-// Raios conforme imagem: sm 4, md 8, lg 12, xl 16, full 999
+// Raios: sm 4, md 8, lg 12, xl 16, full 999
 export const radius = {
   none: 0,
   sm: 4,
@@ -137,6 +137,7 @@ export const radius = {
   full: 999,
 } as const;
 
+// Sombras para React Native (shadow* + elevation no Android).
 export const shadows = {
   none: {},
   sm: { shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.06, shadowRadius: 2, elevation: 1 },
@@ -145,8 +146,18 @@ export const shadows = {
   xl: { shadowColor: '#000', shadowOffset: { width: 0, height: 20 }, shadowOpacity: 0.14, shadowRadius: 28, elevation: 16 },
 } as const;
 
+// Equivalente CSS das sombras para o app web.
+export const boxShadows = {
+  none: 'none',
+  sm: '0 1px 2px rgba(0, 0, 0, 0.06)',
+  md: '0 4px 8px rgba(0, 0, 0, 0.10)',
+  lg: '0 10px 16px rgba(0, 0, 0, 0.12)',
+  xl: '0 20px 28px rgba(0, 0, 0, 0.14)',
+} as const;
+
 export type ColorToken = typeof colors;
 export type TypographyToken = typeof typography;
 export type SpacingToken = typeof spacing;
 export type RadiusToken = typeof radius;
 export type ShadowsToken = typeof shadows;
+export type BoxShadowsToken = typeof boxShadows;

@@ -1,0 +1,176 @@
+@import "tailwindcss";
+
+/*
+ * Tokens do design system compartilhado (@rn-app-template/design-system).
+ * O ThemeProvider aplica as variáveis --app-* em runtime conforme o tema
+ * (claro/escuro/sistema); aqui elas viram utilitários do Tailwind CSS 4.
+ */
+@theme inline {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-canvas: var(--app-bg);
+  --color-surface: var(--app-surface);
+  --color-card: var(--app-card);
+  --color-paper: var(--app-paper);
+  --color-muted: var(--app-muted);
+  --color-ink: var(--app-text);
+  --color-ink-muted: var(--app-text-muted);
+  --color-ink-inverse: var(--app-text-inverse);
+  --color-brand: var(--app-primary);
+  --color-brand-dark: var(--app-primary-dark);
+  --color-brand-soft: var(--app-primary-soft);
+  --color-success: var(--app-success);
+  --color-info: var(--app-info);
+  --color-warning: var(--app-warning);
+  --color-danger: var(--app-error);
+  --color-line: var(--app-border);
+  --color-line-soft: var(--app-divider);
+
+  --shadow-soft: var(--app-shadow-sm);
+  --shadow-card: var(--app-shadow-md);
+  --shadow-float: var(--app-shadow-lg);
+}
+
+:root {
+  color-scheme: light;
+
+  /* Fallbacks aplicados antes do JS (o tema real vem do pacote compartilhado). */
+  --app-bg: #f8fafc;
+  --app-surface: #ffffff;
+  --app-card: #ffffff;
+  --app-paper: #ffffff;
+  --app-muted: #f1f5f9;
+  --app-text: #020617;
+  --app-text-muted: #64748b;
+  --app-text-inverse: #ffffff;
+  --app-primary: #ff8000;
+  --app-primary-dark: #c2410c;
+  --app-primary-soft: #fff7ed;
+  --app-success: #22c55e;
+  --app-info: #3b82f6;
+  --app-warning: #facc15;
+  --app-error: #ef4444;
+  --app-border: #e2e8f0;
+  --app-divider: #f1f5f9;
+  --app-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --app-shadow-md: 0 4px 8px rgba(0, 0, 0, 0.1);
+  --app-shadow-lg: 0 10px 16px rgba(0, 0, 0, 0.12);
+  --app-shadow-xl: 0 20px 28px rgba(0, 0, 0, 0.14);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--app-bg);
+    color: var(--app-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  * {
+    border-color: var(--app-border);
+  }
+
+  button,
+  input {
+    font: inherit;
+  }
+
+  ::selection {
+    background-color: var(--app-primary);
+    color: #ffffff;
+  }
+}
+
+@layer utilities {
+  .animate-fade-up {
+    animation: fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animate-fade-in {
+    animation: fade-in 0.35s ease-out both;
+  }
+
+  .animate-scale-in {
+    animation: scale-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .delay-1 {
+    animation-delay: 60ms;
+  }
+
+  .delay-2 {
+    animation-delay: 120ms;
+  }
+
+  .delay-3 {
+    animation-delay: 180ms;
+  }
+
+  .delay-4 {
+    animation-delay: 240ms;
+  }
+
+  .bg-grid {
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--app-border) transparent;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
