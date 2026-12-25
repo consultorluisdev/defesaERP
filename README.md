@@ -16,7 +16,7 @@
 
 ## 📋 Sobre
 
-O **ModaLink Mobile** é o app mobile do **ModaLink ERP** — ERP/CRM para operação real da loja, com foco em vendas, catálogo, clientes e gestão. Ele foi criado a partir do template oficial `templates/rn-app` (Padrão Defesa Mobile) e já nasce com design system base, kit UI, navegação, cliente HTTP com token seguro e testes.
+O **ModaLink Mobile** é o app mobile do **ModaLink ERP** — ERP/CRM para operação real da loja, com foco em vendas, catálogo, clientes e gestão. Ele foi criado a partir do template oficial [`rn-app-template`](https://github.com/consultorluisdev/rn-app-template) e já nasce com design system base, kit UI, navegação, cliente HTTP com token seguro e testes.
 
 > **Status:** base criada com a identidade e as configurações do ModaLink. **O design system próprio do ModaLink ainda será criado** — por enquanto o app usa provisoriamente os tokens, cores e ícones do template (paleta laranja). A tagline em `src/config/app.ts` também é provisória.
 
@@ -26,7 +26,7 @@ O **ModaLink Mobile** é o app mobile do **ModaLink ERP** — ERP/CRM para opera
 
 | Item | Status |
 |---|---|
-| Base do template (`templates/rn-app`) | ✅ Copiada e configurada |
+| Base do template (`rn-app-template`) | ✅ Copiada e configurada |
 | Identidade e configurações do app | ✅ ModaLink / `com.modalink.app` |
 | **Design system próprio do ModaLink** | ⏳ **Pendente** (tokens do template em uso provisório) |
 | Ícones e assets oficiais | ⏳ Pendente (placeholders do template) |
@@ -49,8 +49,8 @@ O **ModaLink Mobile** é o app mobile do **ModaLink ERP** — ERP/CRM para opera
 | Bundle iOS | `com.modalink.app` |
 | Pacote npm | `modalink-mobile` |
 | Chave do tema | `modalink-theme` |
-| Template base | `templates/rn-app` |
-| Pasta no repositório | `frontend/modalink-mobile` |
+| Template base | [`rn-app-template`](https://github.com/consultorluisdev/rn-app-template) |
+| Repositório | [`consultorluisdev/modalink-mobile`](https://github.com/consultorluisdev/modalink-mobile) |
 
 > O package/bundle id `com.modalink.app` é único e estável — mudar depois faz Android/iOS tratar o app como um app novo.
 
@@ -89,7 +89,7 @@ O **ModaLink Mobile** é o app mobile do **ModaLink ERP** — ERP/CRM para opera
 ## 📂 Estrutura
 
 ```text
-frontend/modalink-mobile/
+modalink-mobile/
 ├── index.ts                         # Entry point (registerRootComponent)
 ├── app.json                         # Configuração Expo (nome, slug, package, ícones)
 ├── package.json                     # Dependências e scripts
@@ -132,7 +132,8 @@ frontend/modalink-mobile/
 ### Instalação
 
 ```bash
-cd frontend/modalink-mobile
+git clone https://github.com/consultorluisdev/modalink-mobile.git
+cd modalink-mobile
 npm install
 ```
 
@@ -247,9 +248,9 @@ Ainda **não existe APK gerado**. Quando o app estiver pronto para teste externo
 
 - [ModaLink ERP — Notion](https://app.notion.com/p/3e1fa00cbef081549d0aeb2e04727eb6)
 - [ModaLink Mobile — Progresso no Notion](https://app.notion.com/p/440fa00cbef081699708c67185613bbc)
-- [Template oficial de apps mobile](../../templates/rn-app/README.md)
-- [Guia — Apps Mobile React Native + Expo](../../Docs/GUIA_APPS_MOBILE_RN.md)
-- [Defesa Mobile](../defesa-mobile/README.md)
+- [Template oficial de apps mobile — `rn-app-template`](https://github.com/consultorluisdev/rn-app-template)
+- [Guia — Apps Mobile React Native + Expo](https://github.com/consultorluisdev/rn-app-template/blob/main/docs/GUIA_APPS_MOBILE_RN.md)
+- [Design System do template](https://github.com/consultorluisdev/rn-app-template/blob/main/docs/DESIGN_SYSTEM.md)
 
 ---
 
