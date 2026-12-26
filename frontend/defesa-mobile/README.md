@@ -31,14 +31,15 @@ O **Defesa Mobile** é o aplicativo de campo da **Defesa Civil de Brusque - SC**
 | **Integração real com a API** | ⏳ Próxima | Login real, vistorias da API, envio de formulário e fotos |
 | **Build / APK** | ⏳ Futuro | Distribuição via EAS Build (ver [Build e APK](#-build-e-apk)) |
 
-**Última validação:** P1 — `typecheck` OK, Jest 10/10 (paridade + cliente API), `expo-doctor` 20/20 e fluxo completo revalidado no Galaxy S24 FE.
+**Última validação:** `typecheck` OK, Jest 10/10 (paridade + cliente API), `expo-doctor` 20/20 e fluxo completo + módulos operacionais revalidados no Galaxy S24 FE.
 
 ---
 
 ## ✨ Funcionalidades (fase demo)
 
 - **Login** — usuário/senha, mostrar/ocultar senha, "Lembrar-me", loading simulado, "Esqueci minha senha" com alerta e entrada no app.
-- **Home** — marca DEFESA MOBILE, saudação, aviso de notificações, cards de resumo (Pendentes, Em execução, Concluídas), seção "Minhas Vistorias" com atalho "Ver todas" e lista "Próximas Vistorias".
+- **Home** — marca DEFESA MOBILE, saudação, aviso de notificações, cards de resumo (Pendentes, Em execução, Concluídas), **Módulos operacionais** (Ocorrências, Alertas, Relatórios, Checklist e Equipes), seção "Minhas Vistorias" com atalho "Ver todas" e lista "Próximas Vistorias".
+- **Módulos operacionais** — 5 telas de Stack acessadas pelos cards da Home, com cabeçalho e botão voltar; placeholders "Em breve" para Ocorrências, Alertas, Relatórios, Checklist e Equipes. Ícones e metadados centralizados em `src/design-system/icons.ts`.
 - **Vistorias** — lista de vistorias demo com prioridade e endereço; estado vazio preparado; a aba é preservada ao voltar dos detalhes.
 - **Detalhes da Vistoria** — protocolo, prioridade, título, endereço, horário e aviso de dados de demonstração.
 - **Nova Vistoria** — tela inicial com indicador de etapas (Dados, Endereço, Fotos, Revisão) e formulário em construção.
@@ -82,12 +83,12 @@ frontend/defesa-mobile/
     │   └── app.ts                   # Identidade do app
     ├── components/
     │   ├── InspectionCard.tsx       # Card de vistoria + PRIORITY_META
-    │   └── ui/                      # Design system (Button, Input, Card, Header...)
+    │   └── ui/                      # Design system (Button, Input, Card, Header, ModuleCard...)
     ├── data/
     │   └── demo.ts                  # Vistorias de demonstração
-    ├── design-system/               # Tokens, tema claro/escuro, token.json e teste de paridade
+    ├── design-system/               # Tokens, tema claro/escuro, ícones de módulos (icons.ts), token.json e teste de paridade
     ├── navigation/
-    │   ├── RootNavigation.tsx       # Stack: Login → Main → InspectionDetails
+    │   ├── RootNavigation.tsx       # Stack: Login → Main → Detalhes e módulos operacionais
     │   ├── MainTabs.tsx             # Tabs: Home, Vistorias, Nova, Mapa, Perfil
     │   └── types.ts                 # Tipos dos parâmetros de navegação
     ├── screens/
@@ -97,7 +98,12 @@ frontend/defesa-mobile/
     │   ├── InspectionDetailsScreen.tsx
     │   ├── NewInspectionScreen.tsx
     │   ├── MapScreen.tsx
-    │   └── ProfileScreen.tsx
+    │   ├── ProfileScreen.tsx
+    │   ├── OccurrencesScreen.tsx
+    │   ├── AlertsScreen.tsx
+    │   ├── ReportsScreen.tsx
+    │   ├── ChecklistScreen.tsx
+    │   └── TeamScreen.tsx
     ├── services/
     │   ├── api.ts                   # Cliente HTTP + token seguro
     │   └── __tests__/
@@ -205,7 +211,7 @@ Resultado da última rodada (P1):
 - `npm run typecheck` → OK
 - `npx jest --runInBand` → 10/10 testes (paridade de tokens/raios + cliente HTTP/token)
 - `npx expo-doctor` → 20/20 checks
-- **Galaxy S24 FE (Expo Go 58):** Login/Esqueci senha, Home, sino de notificações, Vistorias → Detalhes → voltar preservando a aba, Nova Vistoria, Mapa, Perfil → temas Claro/Escuro/Sistema → Sair e login demo — sem erros RN/FATAL.
+- **Galaxy S24 FE (Expo Go 58):** Login/Esqueci senha, Home, sino de notificações, Vistorias → Detalhes → voltar (botão do cabeçalho) preservando a aba, Módulos operacionais (5 cards → tela respectiva → Voltar), Nova Vistoria, Mapa, Perfil → temas Claro/Escuro/Sistema → Sair e login demo — sem erros RN/FATAL.
 
 ### Regras de ouro
 

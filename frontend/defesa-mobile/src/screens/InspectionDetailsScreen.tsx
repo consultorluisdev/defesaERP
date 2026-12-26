@@ -12,14 +12,18 @@ import type { RootStackParamList } from '../navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'InspectionDetails'>;
 
-export function InspectionDetailsScreen({ route }: Props) {
+export function InspectionDetailsScreen({ route, navigation }: Props) {
   const t = useTheme();
   const item = getDemoInspection(route.params.id);
 
   if (!item) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.background }} edges={['top']}>
-        <Header title="Detalhes da Vistoria" subtitle={`Protocolo #${route.params.id}`} />
+        <Header
+          title="Detalhes da Vistoria"
+          subtitle={`Protocolo #${route.params.id}`}
+          onBack={() => navigation.goBack()}
+        />
         <View style={styles.content}>
           <Card>
             <Text style={{ color: t.colors.text, fontFamily: t.typography.fontFamily.bold }}>
@@ -38,7 +42,11 @@ export function InspectionDetailsScreen({ route }: Props) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.background }} edges={['top']}>
-      <Header title="Detalhes da Vistoria" subtitle={`Protocolo #${item.id}`} />
+      <Header
+        title="Detalhes da Vistoria"
+        subtitle={`Protocolo #${item.id}`}
+        onBack={() => navigation.goBack()}
+      />
       <ScrollView contentContainerStyle={styles.content}>
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

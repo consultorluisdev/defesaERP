@@ -6,9 +6,10 @@ import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../components/ui/ThemeProvider';
 import { Avatar } from '../components/ui/Avatar';
 import { Badge } from '../components/ui/Badge';
+import { ModuleCard } from '../components/ui/ModuleCard';
 import { InspectionCard } from '../components/InspectionCard';
-import { DEMO_INSPECTIONS } from '../data/demo';
 import type { AppTabNavigationProp } from '../navigation/types';
+import { DEMO_INSPECTIONS } from '../data/demo';
 
 export function HomeScreen() {
   const t = useTheme();
@@ -53,6 +54,38 @@ export function HomeScreen() {
           <SummaryCard label="Pendentes" value="3" bg="#B45309" />
           <SummaryCard label="Em execução" value="1" bg="#1D4ED8" />
           <SummaryCard label="Concluídas" value="12" bg="#15803D" />
+        </View>
+
+        {/* Módulos operacionais */}
+        <View style={styles.modulesSection}>
+          <Text style={{ color: t.colors.text, fontFamily: t.typography.fontFamily.bold, fontSize: 18 }}>
+            Módulos operacionais
+          </Text>
+
+          <View style={styles.modulesRow}>
+            <View style={styles.modulesCol}>
+              <ModuleCard module="occurrences" onPress={() => nav.navigate('Occurrences')} />
+            </View>
+            <View style={styles.modulesCol}>
+              <ModuleCard module="alerts" onPress={() => nav.navigate('Alerts')} />
+            </View>
+          </View>
+
+          <View style={styles.modulesRow}>
+            <View style={styles.modulesCol}>
+              <ModuleCard module="reports" onPress={() => nav.navigate('Reports')} />
+            </View>
+            <View style={styles.modulesCol}>
+              <ModuleCard module="checklist" onPress={() => nav.navigate('Checklist')} />
+            </View>
+          </View>
+
+          <View style={styles.modulesRow}>
+            <View style={styles.modulesCol}>
+              <ModuleCard module="team" onPress={() => nav.navigate('Team')} />
+            </View>
+            <View style={styles.modulesCol} />
+          </View>
         </View>
 
         {/* Minhas Vistorias + Ver todas */}
@@ -117,11 +150,14 @@ const styles = StyleSheet.create({
   iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   cardsRow: { flexDirection: 'row', gap: 10, paddingHorizontal: 20, marginTop: 18 },
   summaryCard: { flex: 1, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 12 },
+  modulesSection: { paddingHorizontal: 20, marginTop: 24, gap: 12 },
+  modulesRow: { flexDirection: 'row', gap: 12 },
+  modulesCol: { flex: 1 },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
-    marginTop: 22,
+    marginTop: 24,
   },
 });

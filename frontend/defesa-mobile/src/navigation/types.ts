@@ -6,6 +6,11 @@ export type RootStackParamList = {
   Login: undefined;
   Main: undefined;
   InspectionDetails: { id: string };
+  Occurrences: undefined;
+  Alerts: undefined;
+  Reports: undefined;
+  Checklist: undefined;
+  Team: undefined;
 };
 
 export type MainTabParamList = {
@@ -20,3 +25,5 @@ export type AppTabNavigationProp<T extends keyof MainTabParamList> = CompositeNa
   BottomTabNavigationProp<MainTabParamList, T>,
   NativeStackNavigationProp<RootStackParamList>
 >;
+
+export type AppStackNavigationProp = NativeStackNavigationProp<RootStackParamList>;
