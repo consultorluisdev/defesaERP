@@ -25,6 +25,12 @@
     "plugins": [
       "expo-font",
       "expo-secure-store"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "ad02b2af-8ce9-4fca-b671-8039bd5c5082"
+      }
+    },
+    "owner": "luislopes"
   }
 }
