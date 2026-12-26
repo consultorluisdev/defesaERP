@@ -8,7 +8,7 @@
 [![React Native](https://img.shields.io/badge/React%20Native-0.88-61DAFB?logo=react&logoColor=black)](https://reactnative.dev)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Status](https://img.shields.io/badge/status-P0%20conclu%C3%ADdo-22C55E)]()
+[![Status](https://img.shields.io/badge/status-P1%20conclu%C3%ADdo-22C55E)]()
 
 </div>
 
@@ -27,11 +27,11 @@ O **Defesa Mobile** é o aplicativo de campo da **Defesa Civil de Brusque - SC**
 | Etapa | Status | Descrição |
 |---|---|---|
 | **P0 — Base navegável** | ✅ Concluído | Design system, navegação, telas demo de Login, Home, Vistorias, Detalhes, Nova Vistoria, Mapa e Perfil |
-| **P1 — Configuração e base de API** | 🟡 Em preparação | Identidade do app, cliente HTTP com token seguro, `.env.example`, README e validação |
+| **P1 — Configuração e base de API** | ✅ Concluído | Identidade do app, cliente HTTP com token seguro, `.env.example`, README e validação |
 | **Integração real com a API** | ⏳ Próxima | Login real, vistorias da API, envio de formulário e fotos |
 | **Build / APK** | ⏳ Futuro | Distribuição via EAS Build (ver [Build e APK](#-build-e-apk)) |
 
-**Última validação:** commit `d5f9254` — `typecheck` OK, Jest 2/2, `expo-doctor` 20/20 e fluxo completo aprovado no Galaxy S24 FE.
+**Última validação:** P1 — `typecheck` OK, Jest 10/10 (paridade + cliente API), `expo-doctor` 20/20 e fluxo completo revalidado no Galaxy S24 FE.
 
 ---
 
@@ -60,7 +60,7 @@ Os dados demo ficam em `src/data/demo.ts` e usam os tipos de prioridade `URGENTE
 | Linguagem | TypeScript 6 (strict) |
 | Navegação | React Navigation 7 (native-stack + bottom-tabs) |
 | Estado global | Zustand 5 |
-| Persistência | AsyncStorage (tema) · `expo-secure-store` (token, a partir da P1) |
+| Persistência | AsyncStorage (tema) · `expo-secure-store` (token) |
 | Ícones | `lucide-react-native` + `react-native-svg` |
 | Fonte | Plus Jakarta Sans (400/500/600/700/800) |
 | Testes | Jest + `jest-expo` |
@@ -79,7 +79,7 @@ frontend/defesa-mobile/
 └── src/
     ├── App.tsx                      # Fontes + SafeAreaProvider + RootNavigator
     ├── config/
-    │   └── app.ts                   # Identidade do app (P1)
+    │   └── app.ts                   # Identidade do app
     ├── components/
     │   ├── InspectionCard.tsx       # Card de vistoria + PRIORITY_META
     │   └── ui/                      # Design system (Button, Input, Card, Header...)
@@ -99,7 +99,9 @@ frontend/defesa-mobile/
     │   ├── MapScreen.tsx
     │   └── ProfileScreen.tsx
     ├── services/
-    │   └── api.ts                   # Cliente HTTP + token seguro (P1)
+    │   ├── api.ts                   # Cliente HTTP + token seguro
+    │   └── __tests__/
+    │       └── api.test.ts          # Testes do cliente HTTP e do token
     └── store/
         └── themeStore.ts            # Tema persistido (Zustand + AsyncStorage)
 ```
@@ -169,9 +171,9 @@ npx expo start --web --localhost
 
 ---
 
-## 🔌 Configuração da API (P1)
+## 🔌 Configuração da API
 
-A partir da P1 o app terá um modelo de ambiente em `.env.example`. Copie para `.env` e ajuste a URL:
+O app tem um modelo de ambiente em `.env.example`. Copie para `.env` e ajuste a URL:
 
 ```env
 # URL base da API do DefesaERP (sem barra no final)
@@ -182,7 +184,7 @@ EXPO_PUBLIC_API_URL=http://localhost:5105/api
 - **Celular via USB:** rode `adb reverse tcp:5105 tcp:5105` para que o `localhost` do aparelho aponte para o PC.
 - **Celular via Wi-Fi:** use o IP do PC na rede, por exemplo `http://192.168.0.10:5105/api` (não use `localhost` no aparelho).
 - **Produção:** defina a URL pública da API no `.env` do build.
-- O token de sessão será guardado em `expo-secure-store` (nunca em AsyncStorage), e o cliente HTTP enviará `Authorization: Bearer <token>`.
+- O token de sessão é guardado em `expo-secure-store` (nunca em AsyncStorage), e o cliente HTTP envia `Authorization: Bearer <token>` quando há token salvo.
 
 > A integração real com a API ainda não está ligada nesta fase; o Login continua demonstrativo.
 
@@ -198,12 +200,12 @@ npx jest --runInBand
 npx expo-doctor
 ```
 
-Resultado da última rodada (P0):
+Resultado da última rodada (P1):
 
 - `npm run typecheck` → OK
-- `npx jest --runInBand` → 2/2 testes (paridade de tokens e raios)
+- `npx jest --runInBand` → 10/10 testes (paridade de tokens/raios + cliente HTTP/token)
 - `npx expo-doctor` → 20/20 checks
-- **Galaxy S24 FE (Expo Go 58):** Login/Esqueci senha, Home, sino de notificações, Detalhes #1/#2/#3, "Ver todas" → Vistorias → Detalhes → voltar preservando a aba, Perfil → Sair → Login, temas Claro/Escuro/Sistema, Nova Vistoria e Mapa — sem erros RN/FATAL.
+- **Galaxy S24 FE (Expo Go 58):** Login/Esqueci senha, Home, sino de notificações, Vistorias → Detalhes → voltar preservando a aba, Nova Vistoria, Mapa, Perfil → temas Claro/Escuro/Sistema → Sair e login demo — sem erros RN/FATAL.
 
 ### Regras de ouro
 
@@ -219,12 +221,12 @@ Resultado da última rodada (P0):
 
 ### P1 — Configuração e base de API (6 itens)
 
-- [ ] **1. `src/config/app.ts`** — identidade do app (`APP_NAME = 'Defesa Mobile'`, marca `DEFESA`/`MOBILE`, tagline `Defesa Civil de Brusque - SC`, versão `1.0.0`).
-- [ ] **2. `src/services/api.ts`** — cliente HTTP com `EXPO_PUBLIC_API_URL`, `Authorization: Bearer`, `ApiError` e token no `expo-secure-store`.
-- [ ] **3. `expo-secure-store`** — instalar com `npx expo install expo-secure-store`.
-- [ ] **4. `.env.example`** — modelo de variáveis de ambiente com `EXPO_PUBLIC_API_URL`.
+- [x] **1. `src/config/app.ts`** — identidade do app (`APP_NAME = 'Defesa Mobile'`, marca `DEFESA`/`MOBILE`, tagline `Defesa Civil de Brusque - SC`, versão `1.0.0`).
+- [x] **2. `src/services/api.ts`** — cliente HTTP com `EXPO_PUBLIC_API_URL`, `Authorization: Bearer`, `ApiError` e token no `expo-secure-store`.
+- [x] **3. `expo-secure-store`** — instalar com `npx expo install expo-secure-store`.
+- [x] **4. `.env.example`** — modelo de variáveis de ambiente com `EXPO_PUBLIC_API_URL`.
 - [x] **5. `README.md`** — este documento (visão geral, status, funcionalidades demo, stack, estrutura, como rodar, env/API, roadmap e APK).
-- [ ] **6. Validação e entrega** — `typecheck`, Jest, `expo-doctor`, teste no S24 FE e commit/push.
+- [x] **6. Validação e entrega** — `typecheck`, Jest, `expo-doctor`, teste no S24 FE e commit/push.
 
 ### Próximas etapas
 
