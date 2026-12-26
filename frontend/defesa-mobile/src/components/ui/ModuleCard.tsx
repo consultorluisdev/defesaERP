@@ -29,13 +29,8 @@ export function ModuleCard({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`Abrir módulo ${config.label}`}
-      style={[
-        styles.card,
-        {
-          backgroundColor: t.colors.card,
-          borderColor: t.colors.border,
-        },
-      ]}
+      accessibilityHint={config.description}
+      style={styles.item}
     >
       <View
         style={[
@@ -43,56 +38,44 @@ export function ModuleCard({
           { backgroundColor: `${color}18` },
         ]}
       >
-        <Icon size={24} color={color} />
+        <Icon size={22} color={color} />
       </View>
 
       <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
         style={[
           styles.title,
           {
             color: t.colors.text,
-            fontFamily: t.typography.fontFamily.bold,
+            fontFamily: t.typography.fontFamily.semibold,
           },
         ]}
       >
         {config.label}
-      </Text>
-
-      <Text
-        style={[
-          styles.description,
-          {
-            color: t.colors.textMuted,
-            fontFamily: t.typography.fontFamily.medium,
-          },
-        ]}
-      >
-        {config.description}
       </Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    minHeight: 125,
-    padding: 14,
-    borderWidth: 1,
-    borderRadius: 16,
-    gap: 8,
+  item: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 4,
   },
   iconContainer: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
+    width: 46,
+    height: 46,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   title: {
-    fontSize: 14,
-  },
-  description: {
     fontSize: 11,
-    lineHeight: 16,
+    lineHeight: 15,
+    textAlign: 'center',
   },
 });

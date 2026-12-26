@@ -63,28 +63,11 @@ export function HomeScreen() {
           </Text>
 
           <View style={styles.modulesRow}>
-            <View style={styles.modulesCol}>
-              <ModuleCard module="occurrences" onPress={() => nav.navigate('Occurrences')} />
-            </View>
-            <View style={styles.modulesCol}>
-              <ModuleCard module="alerts" onPress={() => nav.navigate('Alerts')} />
-            </View>
-          </View>
-
-          <View style={styles.modulesRow}>
-            <View style={styles.modulesCol}>
-              <ModuleCard module="reports" onPress={() => nav.navigate('Reports')} />
-            </View>
-            <View style={styles.modulesCol}>
-              <ModuleCard module="checklist" onPress={() => nav.navigate('Checklist')} />
-            </View>
-          </View>
-
-          <View style={styles.modulesRow}>
-            <View style={styles.modulesCol}>
-              <ModuleCard module="team" onPress={() => nav.navigate('Team')} />
-            </View>
-            <View style={styles.modulesCol} />
+            <ModuleCard module="occurrences" onPress={() => nav.navigate('Occurrences')} />
+            <ModuleCard module="alerts" onPress={() => nav.navigate('Alerts')} />
+            <ModuleCard module="reports" onPress={() => nav.navigate('Reports')} />
+            <ModuleCard module="checklist" onPress={() => nav.navigate('Checklist')} />
+            <ModuleCard module="team" onPress={() => nav.navigate('Team')} />
           </View>
         </View>
 
@@ -150,9 +133,8 @@ const styles = StyleSheet.create({
   iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   cardsRow: { flexDirection: 'row', gap: 10, paddingHorizontal: 20, marginTop: 18 },
   summaryCard: { flex: 1, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 12 },
-  modulesSection: { paddingHorizontal: 20, marginTop: 24, gap: 12 },
-  modulesRow: { flexDirection: 'row', gap: 12 },
-  modulesCol: { flex: 1 },
+  modulesSection: { paddingHorizontal: 16, marginTop: 22 },
+  modulesRow: { flexDirection: 'row', gap: 4, marginTop: 10 },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',

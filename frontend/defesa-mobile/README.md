@@ -39,7 +39,7 @@ O **Defesa Mobile** é o aplicativo de campo da **Defesa Civil de Brusque - SC**
 
 - **Login** — usuário/senha, mostrar/ocultar senha, "Lembrar-me", loading simulado, "Esqueci minha senha" com alerta e entrada no app.
 - **Home** — marca DEFESA MOBILE, saudação, aviso de notificações, cards de resumo (Pendentes, Em execução, Concluídas), **Módulos operacionais** (Ocorrências, Alertas, Relatórios, Checklist e Equipes), seção "Minhas Vistorias" com atalho "Ver todas" e lista "Próximas Vistorias".
-- **Módulos operacionais** — 5 telas de Stack acessadas pelos cards da Home, com cabeçalho e botão voltar; placeholders "Em breve" para Ocorrências, Alertas, Relatórios, Checklist e Equipes. Ícones e metadados centralizados em `src/design-system/icons.ts`.
+- **Módulos operacionais** — fileira compacta de atalhos com ícone + rótulo na Home; abrem 5 telas de Stack com cabeçalho e botão voltar (placeholders "Em breve" para Ocorrências, Alertas, Relatórios, Checklist e Equipes). Ícones e metadados centralizados em `src/design-system/icons.ts`.
 - **Vistorias** — lista de vistorias demo com prioridade e endereço; estado vazio preparado; a aba é preservada ao voltar dos detalhes.
 - **Detalhes da Vistoria** — protocolo, prioridade, título, endereço, horário e aviso de dados de demonstração.
 - **Nova Vistoria** — tela inicial com indicador de etapas (Dados, Endereço, Fotos, Revisão) e formulário em construção.
