@@ -37,7 +37,7 @@ O **Defesa Mobile** é o aplicativo de campo da **Defesa Civil de Brusque - SC**
 
 ## ✨ Funcionalidades (fase demo)
 
-- **Login** — usuário/senha, mostrar/ocultar senha, "Lembrar-me", loading simulado, "Esqueci minha senha" com alerta e entrada no app.
+- **Login** — usuário/senha, mostrar/ocultar senha, "Lembrar-me", loading simulado, "Esqueci minha senha" com alerta e entrada no app. Botões visuais **Entrar com Google** (logo oficial em SVG) e **Entrar com gov.br** (azul gov.br + silhueta de usuário) — por enquanto exibem alerta "Em breve"; a integração OAuth fica para a etapa da API.
 - **Home** — marca DEFESA MOBILE, saudação, aviso de notificações, cards de resumo (Pendentes, Em execução, Concluídas), **Módulos operacionais** (Ocorrências, Alertas, Relatórios, Checklist e Equipes), seção "Minhas Vistorias" com atalho "Ver todas" e lista "Próximas Vistorias".
 - **Módulos operacionais** — fileira compacta de atalhos com ícone + rótulo na Home; abrem 5 telas de Stack com cabeçalho e botão voltar (placeholders "Em breve" para Ocorrências, Alertas, Relatórios, Checklist e Equipes). Ícones e metadados centralizados em `src/design-system/icons.ts`.
 - **Vistorias** — lista de vistorias demo com prioridade e endereço; estado vazio preparado; a aba é preservada ao voltar dos detalhes.
