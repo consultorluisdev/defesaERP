@@ -83,7 +83,7 @@ frontend/defesa-mobile/
     │   └── app.ts                   # Identidade do app
     ├── components/
     │   ├── InspectionCard.tsx       # Card de vistoria + PRIORITY_META
-    │   └── ui/                      # Design system (Button, Input, Card, Header, ModuleCard...)
+    │   └── ui/                      # Design system (Button, Input, Card, Header, ModuleCard, ModulePlaceholder...)
     ├── data/
     │   └── demo.ts                  # Vistorias de demonstração
     ├── design-system/               # Tokens, tema claro/escuro, ícones de módulos (icons.ts), token.json e teste de paridade
